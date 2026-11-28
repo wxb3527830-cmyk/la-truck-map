@@ -50,6 +50,7 @@
       <button id="route-pick-start" type="button" hidden>在地图上点选起点</button>
       <button id="goto-ors-settings" type="button" class="goto-settings-btn" hidden>前往「设置」填入免费 ORS API Key →</button>
       <p id="gps-notice" role="status" hidden></p>
+      <ul id="route-heights" aria-label="沿途限高提醒"></ul>
       <ol id="turns"></ol>
     </section>
   </div>
@@ -64,7 +65,7 @@
     <div class="legend" aria-label="图例">
       <span><i class="ok-swatch"></i>正常通行</span>
       <span><i class="ban-swatch"></i>禁卡车</span>
-      <span><i class="height-swatch"></i>限高标牌</span>
+      <span><i class="height-swatch"></i>限高标牌（黄：提醒，红：超限）</span>
       <span><i class="orange"></i>限重</span>
       <span><i class="purple"></i>司机纠偏</span>
       <span><i class="green-dash"></i>司机标可通</span>
@@ -108,6 +109,7 @@
             </select>
           </div>
         </label>
+        <p class="hint">默认车高 13'6"（约 4.11 米）。低于车高加约 3 英寸余量的限高必须避让；更高的限高仅作提醒。</p>
         <label>总长
           <div class="input-row">
             <input id="length" type="number" min="0.1" step="any" placeholder="例如 65">

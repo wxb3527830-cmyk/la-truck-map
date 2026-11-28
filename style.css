@@ -185,7 +185,7 @@ main {
   background: repeating-linear-gradient(90deg, #dc2626 0 8px, #fde047 8px 13px);
   border: 1.5px solid #7f1d1d;
 }
-.height-swatch { background: #0369a1; border: 1.5px solid #0c4a6e; }
+.height-swatch { background: #fbbf24; border: 1.5px solid #92400e; }
 .orange { background: #d97706; border: 1.5px solid #92400e; }
 .purple { background: #7c3aed; border: 1.5px solid #5b21b6; }
 .green-dash {
@@ -452,7 +452,7 @@ dialog::backdrop { background: rgba(20, 56, 48, .48); }
   cursor: pointer;
 }
 .h-pill.blocked { background: #dc2626; }
-.h-pill.clear { background: #0369a1; }
+.h-pill.clear { background: #fbbf24; color: #78350f; }
 .h-pill.driver { background: #6d28d9; }
 .h-pill .m-val { font-size: 11px; font-weight: 600; opacity: .94; }
 
@@ -710,3 +710,8 @@ aside#tools-menu { position:absolute; top:var(--search-top); left:var(--edge-lef
   .route-card { max-height:36vh; }
   .map-top { font-size:10px; padding:4px 8px; }
 }
+
+#route-heights { font-size: 13px; padding-left: 20px; max-height: 100px; overflow: auto; }
+#route-heights:empty { display: none; }
+.height-info { color: #92400e; }
+.height-blocked { color: #b91c1c; font-weight: 700; }

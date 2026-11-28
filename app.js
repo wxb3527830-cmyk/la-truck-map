@@ -1,5 +1,6 @@
 import { pinVisibleViewport, isIosInAppBrowser } from './viewport.js';
 import {
+  restrictionOverlayContext, restrictionOverlayParts, restrictionOverlayStyle,
   effectiveOrsKey, GPS_OPTIONS, selectGpsFix,
   BBOX, OVERPASS_FETCH_TIMEOUT_MS, usableOverpassElements, rankPhotonResults, isStandalone, keySaveFeedback, KEY_INSTALL_HINT, refreshFailureStatus,
   OVERPASS_ENDPOINTS,
@@ -7,6 +8,8 @@ import {
   overpassTiles,
   fromOverpass,
   relevant,
+  heightPresentation,
+  routeHeightReminders,
   label,
   formatHeightImperial,
   formatHeightBadge,
@@ -100,7 +103,7 @@ let rawJunctions = {};
 let features = [];
 let rawTruckOkRoads = [];
 let filteredTruckOkRoads = [];
-let lastOsmZoomBucket = -1;
+let visibleOsmEntries = [];
 let edits = read('edits', []).filter(validEdit);
 const initialProfileMigration = migrateVehicleProfile(read('profile', {}));
 let profileRaw = initialProfileMigration.profile;
@@ -124,6 +127,7 @@ let originPin = null;
 let destinationPin = null;
 let routeBusy = false;
 let queuedPlan = false;
+let activePlanKey = null;
 let pendingGpsPlan = false;
 let gpsPlanTimer = null;
 const GPS_PLAN_TIMEOUT_MS = 10000; // WebKit may never deliver either geolocation callback.
@@ -142,6 +146,8 @@ let lastGlobalAlert = 0;
 let lastSpeech = 0;
 
 let cachedOverrideState = { osmEntries: [], effectiveFeatures: [], matchedEditIds: new Set() };
+let overrideFeaturesSource = null;
+let overrideEditsSource = null;
 const alerts = new Map();
 const previousDistances = new Map();
 const turnSpoken = new Set();
@@ -205,8 +211,8 @@ function tab(name) {
   menu(name !== 'route');
 }
 document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => tab(b.dataset.tab); });
-$('layer-restrictions').onchange = e => [osmLayer, labelLayer].forEach(layer => e.target.checked ? layer.addTo(map) : layer.remove());
-$('layer-edits').onchange = e => e.target.checked ? editLayer.addTo(map) : editLayer.remove();
+$('layer-restrictions').onchange = () => { renderOSM(); renderEdits(); };
+$('layer-edits').onchange = () => renderEdits();
 let greenLoaded = false;
 $('layer-green').onchange = async e => {
   if (e.target.checked) {
@@ -217,7 +223,11 @@ $('layer-green').onchange = async e => {
 truckOkLayer.remove();
 
 function recomputeOverrides() {
-  cachedOverrideState = applyDriverOverrides(features, edits);
+  if (overrideFeaturesSource !== features || overrideEditsSource !== edits) {
+    cachedOverrideState = applyDriverOverrides(features, edits);
+    overrideFeaturesSource = features;
+    overrideEditsSource = edits;
+  }
   return cachedOverrideState;
 }
 
@@ -311,7 +321,7 @@ function getBadgeDescriptor(entry) {
     const b = formatHeightBadge(h.value, h.raw);
     const isDriver = Boolean(h.driverOverride);
     const hBlocked = relevant(h, vehicle);
-    const cls = isDriver ? 'driver' : (hBlocked ? 'blocked' : 'clear');
+    const cls = heightPresentation(h, vehicle).className;
     const prefix = isDriver ? '纠偏 ' : '↕ ';
     return {
       latlng: mid,
@@ -357,13 +367,13 @@ function getBadgeDescriptor(entry) {
 function renderLabels() {
   labelLayer.clearLayers();
   const zoom = map.getZoom();
-  const bounds = map.getBounds().pad(0.15);
+  const view = overlayView();
   const candidates = [];
 
-  for (const entry of cachedOverrideState.osmEntries) {
+  for (const entry of visibleOsmEntries) {
     const desc = getBadgeDescriptor(entry);
     if (!desc) continue;
-    if (!bounds.contains(desc.latlng)) continue;
+    if (!restrictionOverlayParts([desc.latlng], view).length) continue;
     candidates.push(desc);
   }
 
@@ -407,13 +417,6 @@ function renderLabels() {
     });
     badge.addTo(labelLayer);
   }
-}
-
-function osmZoomBucket(z) {
-  if (z >= 15) return 3;
-  if (z >= 13) return 2;
-  if (z >= 11) return 1;
-  return 0;
 }
 
 function buildTruckOkPopup(r) {
@@ -495,92 +498,41 @@ function renderTruckOkRoads() {
   }
 }
 
+function overlayView(enabled = $('layer-restrictions').checked) {
+  const b = map.getBounds().pad(0.1);
+  return restrictionOverlayContext({
+    zoom: map.getZoom(), bounds: [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()],
+    enabled,
+    routeCoords: route?.coords || [], position: current?.coords || null,
+    following: followState.following,
+  });
+}
+
 function renderOSM() {
   osmLayer.clearLayers();
-  const zoom = map.getZoom();
-  lastOsmZoomBucket = osmZoomBucket(zoom);
+  visibleOsmEntries = [];
+  const view = overlayView();
   const { osmEntries } = recomputeOverrides();
-
   for (const entry of osmEntries) {
     const { feature: f, overrideType, effectiveRestrictions } = entry;
-    const drawCoords = f.displayCoords || f.coords;
-    const popupFn = () => buildOsmPopupElement(entry);
-
-    if (overrideType === 'can') {
-      if (drawCoords.length === 1) {
-        const layer = L.circleMarker(drawCoords[0], { radius: 8, color: '#15803d', weight: 2.5, fillOpacity: 0.45 });
-        layer.bindPopup(popupFn, POPUP_OPTS);
-        layer.addTo(osmLayer);
-      } else {
-        L.polyline(drawCoords, { color: '#ffffff', weight: 9, opacity: 0.9, interactive: false, smoothFactor: 0, lineCap: 'butt' }).addTo(osmLayer);
-        const layer = L.polyline(drawCoords, { color: '#16a34a', weight: 5, opacity: 0.9, dashArray: '7 7', smoothFactor: 0, lineCap: 'butt' });
-        layer.bindPopup(popupFn, POPUP_OPTS);
-        layer.addTo(osmLayer);
-      }
-      continue;
-    }
-
-    const rs = effectiveRestrictions;
-    const blocked = rs.some(r => relevant(r, vehicle));
-    const hasHardBan = rs.some(r => r.kind === 'ban' && !r.conditional);
-    const hasCondBan = rs.some(r => r.kind === 'ban' && r.conditional);
-    const hasHeight = rs.some(r => r.kind === 'height');
-    const isDriver = overrideType === 'cannot' || overrideType === 'restriction';
-
-    if (drawCoords.length === 1) {
-      const color = hasHardBan ? '#dc2626' : hasHeight ? (blocked ? '#dc2626' : '#0369a1') : '#d97706';
-      const dot = L.circleMarker(drawCoords[0], {
-        radius: blocked ? 10 : 7,
-        color: '#ffffff',
-        weight: 2.5,
-        fillColor: color,
-        fillOpacity: 0.98,
+    const parts = restrictionOverlayParts(f.displayCoords || f.coords, view);
+    if (!parts.length) continue;
+    // Anchor badges on the visible fragment, never on a far-away way midpoint.
+    const visibleFeature = { ...f, displayCoords: parts.reduce((a,b) => a.length >= b.length ? a : b) };
+    visibleOsmEntries.push({ ...entry, feature: visibleFeature });
+    const style = restrictionOverlayStyle(effectiveRestrictions, vehicle, overrideType);
+    for (const coords of parts) {
+      const layer = coords.length === 1 ? L.circleMarker(coords[0], style) : L.polyline(coords, style);
+      // Culling rebuilds layers on pan; keep the popup owned by the map so
+      // Leaflet's popup auto-pan cannot immediately destroy its own popup.
+      layer.on('click', ev => {
+        if (ev?.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
+        L.popup(POPUP_OPTS).setLatLng(ev.latlng || coords[0])
+          .setContent(buildOsmPopupElement(entry)).openOn(map);
       });
-      dot.bindPopup(popupFn, POPUP_OPTS);
-      dot.addTo(osmLayer);
-      continue;
-    }
-
-    // Named public service roads render distinctly thinner than public through-roads (smoothFactor: 0, lineCap: 'butt').
-    if (f.isServiceRoad) {
-      const color = hasHardBan ? '#be123c' : hasHeight ? '#0369a1' : '#b45309';
-      const line = L.polyline(drawCoords, { color, weight: 4.5, opacity: 0.9, dashArray: '5 6', smoothFactor: 0, lineCap: 'butt' });
-      line.bindPopup(popupFn, POPUP_OPTS);
-      line.addTo(osmLayer);
-      continue;
-    }
-
-    if (hasHardBan) {
-      // Unmistakable high-contrast 3-layer No-Trucks styling: wide white halo + vivid crimson core + yellow warning dashes
-      // Uses display-only curb-trimmed `drawCoords` + `lineCap: 'butt'` while canonical `f.coords` stays full for routing/alerts.
-      const baseW = zoom >= 15 ? 11 : (zoom >= 13 ? 9.5 : 7);
-      L.polyline(drawCoords, { color: '#ffffff', weight: baseW + 6, opacity: 0.98, interactive: false, smoothFactor: 0, lineCap: 'butt' }).addTo(osmLayer);
-      const core = L.polyline(drawCoords, { color: isDriver ? '#7e22ce' : '#dc2626', weight: baseW, opacity: 1, smoothFactor: 0, lineCap: 'butt' });
-      core.bindPopup(popupFn, POPUP_OPTS);
-      core.addTo(osmLayer);
-      L.polyline(drawCoords, { color: '#fde047', weight: zoom >= 14 ? 3.5 : 3, dashArray: '9 10', opacity: 0.98, interactive: false, smoothFactor: 0, lineCap: 'butt' }).addTo(osmLayer);
-    } else if (hasCondBan) {
-      L.polyline(drawCoords, { color: '#ffffff', weight: zoom >= 14 ? 11 : 9, opacity: 0.95, interactive: false, smoothFactor: 0, lineCap: 'butt' }).addTo(osmLayer);
-      const line = L.polyline(drawCoords, { color: '#ea580c', weight: zoom >= 14 ? 7 : 5.5, opacity: 0.98, dashArray: '9 6', smoothFactor: 0, lineCap: 'butt' });
-      line.bindPopup(popupFn, POPUP_OPTS);
-      line.addTo(osmLayer);
-    } else if (hasHeight) {
-      const color = isDriver ? '#6d28d9' : (blocked ? '#dc2626' : '#0369a1');
-      const haloW = blocked || isDriver ? (zoom >= 14 ? 12 : 10) : 8;
-      const lineW = blocked || isDriver ? (zoom >= 14 ? 7.5 : 6) : (zoom >= 14 ? 5 : 4);
-      L.polyline(drawCoords, { color: '#ffffff', weight: haloW, opacity: 0.92, interactive: false, smoothFactor: 0, lineCap: 'butt' }).addTo(osmLayer);
-      const line = L.polyline(drawCoords, { color, weight: lineW, opacity: blocked || isDriver ? 0.98 : 0.9, smoothFactor: 0, lineCap: 'butt' });
-      line.bindPopup(popupFn, POPUP_OPTS);
-      line.addTo(osmLayer);
-    } else {
-      const color = isDriver ? '#6d28d9' : '#d97706';
-      L.polyline(drawCoords, { color: '#ffffff', weight: blocked ? 11 : 8, opacity: 0.9, interactive: false, smoothFactor: 0, lineCap: 'butt' }).addTo(osmLayer);
-      const line = L.polyline(drawCoords, { color, weight: blocked ? 7 : 4.5, opacity: blocked ? 0.96 : 0.88, smoothFactor: 0, lineCap: 'butt' });
-      line.bindPopup(popupFn, POPUP_OPTS);
-      line.addTo(osmLayer);
+      layer.addTo(osmLayer);
     }
   }
-
   renderLabels();
 }
 
@@ -627,12 +579,15 @@ function renderEdits() {
   editLayer.clearLayers();
   $('edit-list').replaceChildren();
 
+  const view = overlayView($('layer-edits').checked);
   for (const e of edits) {
+    const visible = $('layer-edits').checked && restrictionOverlayParts([[e.lat,e.lng]], view).length > 0;
     const html = driverBadgeHtml(e);
     const marker = L.marker([e.lat, e.lng], {
       icon: L.divIcon({ className: 'map-badge', html, iconSize: [130, 32], iconAnchor: [65, 16] }),
       zIndexOffset: 400,
-    }).addTo(editLayer);
+    });
+    if (visible) marker.addTo(editLayer);
 
     const typeText = { can: '可以通过（覆盖同位置 OSM）', cannot: '不能通过（卡车禁行）', restriction: '新限行点 / 纠偏' }[e.type];
     const limitSummary = formatEditSummary(e);
@@ -658,7 +613,10 @@ function renderEdits() {
     delBtn.onclick = () => { map.closePopup(); deleteEdit(e); };
     popupActions.append(editBtn, delBtn);
     box.append(popupActions);
-    marker.bindPopup(box, POPUP_OPTS);
+    marker.on('click', ev => {
+      if (ev?.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
+      L.popup(POPUP_OPTS).setLatLng([e.lat,e.lng]).setContent(box).openOn(map);
+    });
 
     const card = document.createElement('div');
     card.className = 'edit-card';
@@ -699,13 +657,11 @@ function renderAll() {
   renderEdits();
 }
 
-map.on('moveend zoomend', () => {
+// moveend also fires after zoom; no setView / viewport writes in these renderers.
+map.on('moveend', () => {
   renderTruckOkRoads();
-  if (osmZoomBucket(map.getZoom()) !== lastOsmZoomBucket) {
-    renderOSM();
-  } else {
-    renderLabels();
-  }
+  renderOSM();
+  renderEdits();
 });
 
 function setRouteStatus(text, mode = 'normal', title = '') {
@@ -734,6 +690,7 @@ function stopNavigation(message = '导航已结束。') {
   route = null;
   routeEpoch++;
   routeLayer.clearLayers();
+  $('route-heights').replaceChildren();
   $('turns').replaceChildren();
   $('stop-nav').hidden = true;
   if (!getKey()) {
@@ -743,6 +700,8 @@ function stopNavigation(message = '导航已结束。') {
   }
   offCount = 0;
   turnSpoken.clear();
+  renderOSM();
+  renderEdits();
 }
 
 function invalidateRoute() {
@@ -1088,6 +1047,8 @@ function setPosition(coords, heading = null, accuracy = null, isDemo = false, ti
     : `GPS 已更新 · 精度 ±${accFt} ft${accuracy > 100 ? '，精度较低，预警暂缓' : ''} · ${followState.following ? '正在跟随' : '已暂停跟随'}`;
   $('gps-accuracy-hint').hidden = isDemo || accuracy <= 100;
 
+  renderOSM();
+  renderEdits();
   if (isDemo || accuracy <= 100) {
     checkAlerts();
     updateNavigation();
@@ -1096,7 +1057,7 @@ function setPosition(coords, heading = null, accuracy = null, isDemo = false, ti
 
 function setPlanningUi(loading) {
   const button = $('route-btn');
-  button.disabled = false; // Repeated taps refresh feedback and queue a new plan.
+  button.disabled = false; // Repeated taps refresh feedback; changed inputs can queue a plan.
   button.textContent = loading ? '正在规划…' : '规划卡车路线';
   button.setAttribute('aria-busy', String(loading));
 }
@@ -1583,11 +1544,20 @@ function fitRouteBounds(coords) {
 }
 
 async function planRoute(auto = false) {
+  // Include the data epoch so a changed restriction/edit can request a fresh plan.
+  // GPS-pending plans reach this same guard once their origin is available.
+  const requestKey = () => JSON.stringify([
+    auto ? current?.coords : (origin || (!current?.isDemo ? current?.coords : null)),
+    destination, vehicle, routeEpoch,
+  ]);
   if (!auto) {
     setPlanningUi(true);
     setRouteStatus('正在规划卡车路线…', 'loading');
   }
-  if (routeBusy) { if (!auto) queuedPlan = true; return; }
+  if (routeBusy) {
+    if (!auto) queuedPlan = requestKey() !== activePlanKey;
+    return;
+  }
   if (!destination) {
     setPlanningUi(false);
     setRouteStatus('请先搜索目的地：已打开上方搜索框，输入地址后点放大镜。', 'blocked');
@@ -1627,7 +1597,9 @@ async function planRoute(auto = false) {
   if (current?.isDemo && auto) return;
 
   const epoch = ++routeEpoch;
+  activePlanKey = requestKey();
   routeBusy = true;
+  // Keep the current reminders during refresh; replace them with the validated result.
   setPlanningUi(true);
   setRouteStatus(auto ? '偏离路线，正在重新规划…' : '正在请求卡车路线并校验禁行/限高…', 'loading');
 
@@ -1662,10 +1634,20 @@ async function planRoute(auto = false) {
       }
     }
 
+    if (epoch !== routeEpoch) return;
+    const heightReminders = routeHeightReminders(coords, eff, vehicle);
+    const renderHeightReminders = () => $('route-heights').replaceChildren(...heightReminders.map(reminder => {
+      const li = document.createElement('li');
+      li.textContent = reminder.text;
+      li.className = reminder.blocked ? 'height-blocked' : 'height-info';
+      return li;
+    }));
+
     // HARD BLOCK: refuse to accept or start navigation on a route violating known no-truck / low-clearance limits!
     if (!safety.safe) {
       route = null;
       routeLayer.clearLayers();
+      $('route-heights').replaceChildren();
       $('turns').replaceChildren();
       $('stop-nav').hidden = true;
       // Show conflict locations in warning red dashed line so the driver sees WHY it was blocked
@@ -1680,6 +1662,7 @@ async function planRoute(auto = false) {
         .map(b => `${b.feature.tags?.name || '限行点'}（${label(b.restriction)}）`)
         .join('；');
       const msg = `已拒绝不安全路线：候选路线经过 ${safety.blocking.length} 处已知禁行或超限路段（${conflictSummary}）。未启动导航，请调整起终点或使用专业卡车导航核实。`;
+      renderHeightReminders();
       setRouteStatus(msg, 'blocked');
       notify(msg, { level: 'danger', voice: !auto });
       if (!auto) fitRouteBounds(coords);
@@ -1687,11 +1670,14 @@ async function planRoute(auto = false) {
     }
 
     route = { coords, steps };
+    renderOSM();
+    renderEdits();
     routeLayer.clearLayers();
     const rs = plannedRouteStyles();
     L.polyline(coords, rs.casing).addTo(routeLayer);
     L.polyline(coords, rs.line).addTo(routeLayer);
     renderTurns(steps);
+    renderHeightReminders();
     navStep = steps[0]?.type === 11 ? 1 : 0;
     offCount = 0;
     turnSpoken.clear();
@@ -1712,6 +1698,7 @@ async function planRoute(auto = false) {
     if (epoch === routeEpoch) {
       route = null;
       routeLayer.clearLayers();
+      $('route-heights').replaceChildren();
       $('turns').replaceChildren();
       $('stop-nav').hidden = true;
       const errMsg = formatRouteError(err);
@@ -1719,7 +1706,10 @@ async function planRoute(auto = false) {
       if (!auto) notify(errMsg, { level: 'warn' });
     }
   } finally {
+    renderOSM();
+    renderEdits();
     routeBusy = false;
+    activePlanKey = null;
     setPlanningUi(gpsPlanTimer !== null);
     if (queuedPlan) { queuedPlan = false; queueMicrotask(() => planRoute()); }
   }

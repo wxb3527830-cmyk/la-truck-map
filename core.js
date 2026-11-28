@@ -36,6 +36,8 @@ export const OVERPASS_ENDPOINTS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 
+export const DEFAULT_TRUCK_HEIGHT_M = 4.1148; // 13 feet 6 inches (13.5 ft)
+export const truckHeight = (v = {}) => Number.isFinite(v.height) && v.height > 0 ? v.height : DEFAULT_TRUCK_HEIGHT_M;
 export const HEIGHT_MARGIN_M = 0.08; // ~3 inches safety clearance margin
 export const OVERRIDE_RADIUS_M = 60; // legacy constant kept for compatibility
 export const SPATIAL_OVERRIDE_RADIUS_M = 20; // tight spatial match radius for unlinked driver overrides
@@ -351,7 +353,7 @@ export function vehicleFromForm(v = {}) {
   };
   return {
     weight: toTonnes(v.weight, v.weightUnit),
-    height: toMeters(v.height, v.heightUnit),
+    height: toMeters(v.height, v.heightUnit) || DEFAULT_TRUCK_HEIGHT_M,
     length: toMeters(v.length, v.lengthUnit),
     width: toMeters(v.width, v.widthUnit),
     axle: toTonnes(v.axle, v.axleUnit),
@@ -369,8 +371,9 @@ export function migrateVehicleProfile(raw = {}) {
     const valStr = String(src[k] ?? '').trim();
     const rawUnit = src[k + 'Unit'];
     if (!valStr) {
-      profile[k] = '';
+      profile[k] = k === 'height' ? `13'6"` : '';
       profile[k + 'Unit'] = 'ft';
+      if (k === 'height') migrated = true;
       if (rawUnit && rawUnit !== 'ft') migrated = true;
       continue;
     }
@@ -456,7 +459,7 @@ export function restrictions(tags = {}) {
 export function relevant(r, v = {}) {
   if (r.kind === 'ban' || r.key === 'maxweightrating' || r.value == null) return true;
   if (r.kind === 'axle') return !v.axle || v.axle > r.value;
-  if (r.kind === 'height') return !v.height || (v.height + HEIGHT_MARGIN_M) >= r.value;
+  if (r.kind === 'height') return (truckHeight(v) + HEIGHT_MARGIN_M) > r.value;
   if (r.kind === 'width') return !v.width || v.width >= r.value;
   return !v[r.kind] || v[r.kind] > r.value;
 }
@@ -1214,8 +1217,8 @@ function featureDistanceToSegment(coords, segment) {
 
 // Build ORS driving-hgv request with prioritized corridor avoidance (respecting ORS 20 km avoid_polygons extent).
 export function buildRoutePlan(origin, destination, vehicle = {}, features = [], focusPoint = null) {
-  const restrictionsObj = {};
-  for (const k of ['weight', 'height', 'length', 'width']) {
+  const restrictionsObj = { height: truckHeight(vehicle) + HEIGHT_MARGIN_M };
+  for (const k of ['weight', 'length', 'width']) {
     if (vehicle[k] > 0) restrictionsObj[k] = vehicle[k];
   }
   if (vehicle.axle > 0) restrictionsObj.axleload = vehicle.axle;
@@ -1592,6 +1595,37 @@ export function classifyRouteFeatureOverlap(featureCoords, routeCoords, threshol
   return { relation: 'none', distance: Infinity, point: null, crossingAngle: null, overlapMeters: 0 };
 }
 
+// Height-only map styling and route reminders share the same clearance decision.
+export function heightPresentation(restriction, vehicle = {}) {
+  const blocked = relevant(restriction, vehicle);
+  return { className: blocked ? 'blocked' : 'clear', color: blocked ? '#dc2626' : '#d97706' };
+}
+
+export function routeHeightReminders(routeCoords, features = [], vehicle = {}, limit = 8) {
+  if (!routeCoords?.length) return [];
+  const reminders = [];
+  const [south, west, north, east] = coordsBbox(routeCoords);
+  const pad = 0.001; // conservative ~100 m prefilter before exact 30 m distance
+  for (const f of features) {
+    const heights = (f.restrictions || []).filter(r => r.kind === 'height' && r.value > 0);
+    if (!heights.length || !f.coords?.length) continue;
+    const [fs, fw, fn, fe] = coordsBbox(f.coords);
+    if (fn < south - pad || fs > north + pad || fe < west - pad || fw > east + pad) continue;
+    // Advisory proximity only: include nearby signs, without changing route safety.
+    const proximity = polylineDistance(f.coords, routeCoords);
+    if (proximity.distance > 30) continue;
+    for (const r of heights) {
+      const blocked = relevant(r, vehicle);
+      reminders.push({
+        featureId: f.id, value: r.value, blocked,
+        progress: routeProgress(proximity.point || f.coords[0], routeCoords),
+        text: `前方限高 ${formatHeightImperial(r.value)}，${blocked ? '低于本车高度加约 3 英寸余量，勿通行该限高处' : '可通过'}`,
+      });
+    }
+  }
+  return reminders.sort((a, b) => a.progress - b.progress).slice(0, limit);
+}
+
 // Validate a proposed route against ALL effective restrictions (no 15 km cap) + dead-end/U-turn traps.
 // Uses segment-to-segment polyline geometry so traveling along the middle of a long restriction way is always caught,
 // while distinguishing same-road travel from grade-separated/oblique 2D crossings and applying layer context per-segment only.
@@ -1621,7 +1655,7 @@ export function validateRouteSafety(routeCoords, steps = [], vehicle = {}, featu
     const minD = overlap.distance;
     const hard = rel.find(r =>
       (r.kind === 'ban' && !r.conditional) ||
-      (r.kind === 'height' && r.value != null && (!vehicle.height || (vehicle.height + HEIGHT_MARGIN_M) >= r.value)) ||
+      (r.kind === 'height' && r.value != null && relevant(r, vehicle)) ||
       (r.kind === 'weight' && r.value != null && vehicle.weight > r.value) ||
       (r.kind === 'axle' && r.value != null && vehicle.axle > r.value) ||
       (r.kind === 'length' && r.value != null && vehicle.length > r.value) ||
@@ -2253,4 +2287,115 @@ export function rankPhotonResults(features = []) {
 }
 export function refreshFailureStatus(base) {
   return /内置快照/.test(base) ? '限行数据用的是内置快照，在线更新没成功' : /缓存/.test(base) ? '限行数据用的是本机缓存，在线更新没成功' : '限行数据更新没成功，请核实现场路牌';
+}
+
+
+// Display-only culling. Canonical geometry stays untouched for routing and alerts.
+export const RESTRICTION_MIN_ZOOM = 15;
+export const RESTRICTION_AHEAD_M = 4000;
+export const RESTRICTION_CORRIDOR_M = 100;
+
+// Clip to [south, west, north, east], including ways crossing the view with
+// both vertices outside it (a vertex-only bounds test would miss these).
+function clipOverlaySegment(a, b, bounds) {
+  const [s, w, n, e] = bounds;
+  let lo = 0, hi = 1;
+  const dy = b[0] - a[0], dx = b[1] - a[1];
+  for (const [p, q] of [[-dx, a[1]-w], [dx, e-a[1]], [-dy, a[0]-s], [dy, n-a[0]]]) {
+    if (p === 0) { if (q < 0) return null; continue; }
+    const t = q / p;
+    if (p < 0) lo = Math.max(lo, t); else hi = Math.min(hi, t);
+    if (lo > hi) return null;
+  }
+  const at = t => [a[0]+dy*t, a[1]+dx*t];
+  return [at(lo), at(hi)];
+}
+
+export function overlayIntersectsBounds(coords, bounds) {
+  if (!coords?.length || !bounds) return false;
+  const [s,w,n,e] = bounds;
+  if (coords.length === 1) {
+    const [lat,lng] = coords[0];
+    return lat >= s && lat <= n && lng >= w && lng <= e;
+  }
+  const [fs,fw,fn,fe] = coordsBbox(coords);
+  if (fn < s || fs > n || fe < w || fw > e) return false;
+  return coords.slice(1).some((b,i) => clipOverlaySegment(coords[i], b, bounds));
+}
+
+export function restrictionOverlayContext({zoom, bounds, enabled = true, routeCoords = [], position = null, following = false}) {
+  const start = routeCoords.length > 1 && position ? routeProgress(position, routeCoords) : 0;
+  const ahead = [];
+  let travelled = 0;
+  for (let i = 1; i < routeCoords.length; i++) {
+    const a = routeCoords[i-1], b = routeCoords[i], len = distance(a,b);
+    const lo = Math.max(0, start-travelled), hi = Math.min(len, start+RESTRICTION_AHEAD_M-travelled);
+    if (len > 0 && hi > lo) {
+      const at = d => [a[0]+(b[0]-a[0])*d/len, a[1]+(b[1]-a[1])*d/len];
+      if (!ahead.length) ahead.push(at(lo));
+      ahead.push(at(hi));
+    }
+    travelled += len;
+    if (travelled >= start+RESTRICTION_AHEAD_M) break;
+  }
+  return { zoom, bounds, enabled, routeCoords, ahead, position, following, start, end: start + RESTRICTION_AHEAD_M };
+}
+
+function overlayPointNearAhead(p, view) {
+  if (view.routeCoords.length > 1) {
+    const path = view.ahead;
+    if (path.length < 2) return false;
+    const near = nearLine(p, path);
+    if (near.distance > RESTRICTION_CORRIDOR_M) return false;
+    // Flat corridor end caps: no round 100 m halo behind the truck or beyond
+    // the lookahead. Project only onto the precomputed next 4 km, not the full
+    // LA-to-another-city route for every sample on every GPS update.
+    const dot = (origin, toward) => {
+      const k = Math.cos(origin[0]*Math.PI/180)**2;
+      return (p[0]-origin[0])*(toward[0]-origin[0]) + k*(p[1]-origin[1])*(toward[1]-origin[1]);
+    };
+    if (distance(near.point,path[0]) < 0.01 && dot(path[0],path[1]) < -1e-14) return false;
+    if (distance(near.point,path.at(-1)) < 0.01 && dot(path.at(-1),path.at(-2)) < -1e-14) return false;
+    return true;
+  }
+  return !view.following || !view.position || distance(p, view.position) <= 1500;
+}
+
+// Small display fragments also prevent a long accepted OSM way from painting
+// its behind-the-truck / off-route / out-of-view remainder across the screen.
+// A conservative <=25 m sampling boundary can omit the last few metres of a line.
+export function restrictionOverlayParts(coords, view) {
+  if (!view.enabled || view.zoom < RESTRICTION_MIN_ZOOM || !overlayIntersectsBounds(coords, view.bounds)) return [];
+  if (coords.length === 1) return overlayPointNearAhead(coords[0], view) ? [coords] : [];
+  const parts = [];
+  let part = [];
+  const flush = () => { if (part.length > 1) parts.push(part); part = []; };
+  for (let i = 1; i < coords.length; i++) {
+    const clipped = clipOverlaySegment(coords[i-1], coords[i], view.bounds);
+    if (!clipped) { flush(); continue; }
+    const [a,b] = clipped;
+    const steps = view.routeCoords.length > 1 || (view.following && view.position)
+      ? Math.max(1, Math.ceil(distance(a,b) / 25)) : 1;
+    const at = t => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+    for (let j = 0; j < steps; j++) {
+      const x = at(j/steps), y = at((j+1)/steps);
+      if (!overlayPointNearAhead(x,view) || !overlayPointNearAhead(y,view)) { flush(); continue; }
+      const last = part.at(-1);
+      if (last && distance(last,x) > 0.1) flush();
+      if (!part.length) part.push(x);
+      part.push(y);
+    }
+  }
+  flush();
+  return parts;
+}
+
+export function restrictionOverlayStyle(restrictions = [], vehicle = {}, overrideType = null) {
+  const blocked = restrictions.some(r => relevant(r, vehicle));
+  const hardBan = restrictions.some(r => r.kind === 'ban' && !r.conditional);
+  const color = overrideType === 'can' ? '#16a34a' : hardBan || blocked ? '#dc2626' : '#d97706';
+  return { color, weight: 2.5, opacity: 0.85, radius: 5, fillColor: color, fillOpacity: 0.85,
+    smoothFactor: 0, lineCap: 'butt',
+    ...(overrideType === 'can' || restrictions.some(r => r.kind === 'ban' && r.conditional) ? { dashArray: '5 6' } : {}),
+  };
 }
