@@ -2,7 +2,7 @@ import { pinVisibleViewport, isIosInAppBrowser } from './viewport.js';
 import {
   restrictionOverlayContext, restrictionOverlayParts, restrictionOverlayStyle,
   effectiveOrsKey, GPS_OPTIONS, selectGpsFix,
-  BBOX, OVERPASS_FETCH_TIMEOUT_MS, usableOverpassElements, rankPhotonResults, isStandalone, keySaveFeedback, KEY_INSTALL_HINT, refreshFailureStatus,
+  BBOX, OVERPASS_FETCH_TIMEOUT_MS, usableOverpassElements, mergeGeocodeResults, geocodeQueries, nominatimFeatures, censusFeatures, isStandalone, keySaveFeedback, KEY_INSTALL_HINT, refreshFailureStatus,
   OVERPASS_ENDPOINTS,
   buildOverpassQuery,
   overpassTiles,
@@ -43,7 +43,7 @@ import {
   filterTruckOkRoads,
   truckOkStyleForZoom,
   TRUCK_OK_CLASS_LABELS,
-  ORS_DIRECTIONS_URL,
+  ORS_DIRECTIONS_URL, ORS_GEOCODE_URL, ROUTE_PANE, ROUTE_PANE_Z_INDEX, routeDisplayCoords,
   getRouteUnavailableState,
   plannedRouteStyles,
   formatRouteError,
@@ -96,6 +96,10 @@ const truckOkLayer = L.layerGroup().addTo(map);
 const osmLayer = L.layerGroup().addTo(map);
 const labelLayer = L.layerGroup().addTo(map);
 const editLayer = L.layerGroup().addTo(map);
+const routePane = map.createPane(ROUTE_PANE);
+routePane.style.zIndex = String(ROUTE_PANE_Z_INDEX);
+routePane.style.pointerEvents = 'none';
+const routeRenderer = L.svg({ pane: ROUTE_PANE, padding: 0.5 });
 const routeLayer = L.layerGroup().addTo(map);
 
 let rawElements = [];
@@ -137,7 +141,6 @@ let lastReroute = 0;
 let offCount = 0;
 let navStep = 0;
 
-let lastSearch = 0;
 let searchBusy = false;
 let lastManualRefresh = 0;
 let refreshBusy = false;
@@ -1147,7 +1150,7 @@ function enterPick(mode) {
   document.querySelector('.map-shell')?.classList.add('pick-active');
   $('cancel-pick').hidden = false;
   notify(
-    mode === 'edit' ? '请在地图点击要添加标记的位置（按 Esc 或点取消退出）。' : '请在地图点击起点位置（按 Esc 或点取消退出）。',
+    mode === 'edit' ? '请在地图点击要添加标记的位置（按 Esc 或点取消退出）。' : `请在地图点击${mode === 'destination' ? '终点' : '起点'}位置（按 Esc 或点取消退出）。`,
     { level: 'info', sticky: true }
   );
   if (innerWidth < 800) $('map').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1166,6 +1169,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && pickMode) exitPick();
 });
 
+$('pick-destination').onclick = () => enterPick('destination');
 $('pick-start').onclick = () => enterPick('start');
 $('route-pick-start').onclick = () => enterPick('start');
 $('add-marker').onclick = () => enterPick('edit');
@@ -1181,18 +1185,18 @@ function setEndpoint(type, coords, name) {
     pendingGpsPlan = false;
     finishGpsWait();
     invalidateRoute();
-    setRouteStatus('位置已改变，请点击「规划卡车路线」重新校验。');
+    setRouteStatus('位置已改变，松开后自动重新校验路线。');
   });
   pin.on('dragend', () => {
     const p = pin.getLatLng();
     setEndpoint(type, [p.lat, p.lng], `地图${isStart ? '起点' : '终点'} ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
-    setRouteStatus('位置已改变，请点击「规划卡车路线」重新校验。');
+    if (destination) planRoute();
   });
   if (isStart) {
     origin = coords; $('origin').value = name;
     originPin?.remove(); originPin = pin;
   } else {
-    destination = coords; $('destination').value = name;
+    destination = coords; $('destination').value = name; $('destination').textContent = name; $('destination').title = name;
     destinationPin?.remove(); destinationPin = pin;
   }
 }
@@ -1214,6 +1218,8 @@ map.on('click', e => {
   exitPick();
   if (activeMode === 'edit') {
     openEdit({ lat: p[0], lng: p[1], type: 'cannot', notes: '' });
+  } else if (activeMode === 'destination') {
+    chooseMapDestination(p);
   } else {
     if (watch !== null) {
       navigator.geolocation.clearWatch(watch);
@@ -1226,6 +1232,45 @@ map.on('click', e => {
     if (destination) planRoute();
   }
 });
+
+function chooseMapDestination(p) {
+  if (p[0] < BBOX[0] || p[0] > BBOX[2] || p[1] < BBOX[1] || p[1] > BBOX[3]) {
+    notify('请选择大洛杉矶覆盖范围内的位置。', { level: 'warn' });
+    return;
+  }
+  setEndpoint('destination', p, `地图终点 ${p.map(n => n.toFixed(5)).join(', ')}`);
+  if (origin || (current && !current.isDemo)) planRoute();
+  else setRouteStatus('终点已选好，请开启定位或点选起点后规划。');
+}
+
+// Pointer hold works on touch and mouse. Cancel before a pan, marker drag,
+// multi-touch gesture, or control/badge interaction can select a destination.
+const mapElement = map.getContainer();
+let hold = null;
+let suppressMapClickUntil = 0;
+function cancelDestinationHold() { if (hold) clearTimeout(hold.timer); hold = null; }
+mapElement.addEventListener('pointerdown', e => {
+  const wasHolding = Boolean(hold);
+  cancelDestinationHold();
+  if (wasHolding || !e.isPrimary || e.button !== 0 || pickMode || e.target.closest('.leaflet-interactive, .leaflet-marker-icon, .leaflet-control, .leaflet-popup')) return;
+  const point = map.mouseEventToLatLng(e);
+  hold = { id: e.pointerId, x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+    hold = null;
+    suppressMapClickUntil = Date.now() + 1000;
+    chooseMapDestination([point.lat, point.lng]);
+  }, 550) };
+});
+mapElement.addEventListener('pointermove', e => {
+  if (hold && (e.pointerId !== hold.id || Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8)) cancelDestinationHold();
+});
+for (const event of ['pointerup', 'pointercancel', 'pointerleave']) mapElement.addEventListener(event, cancelDestinationHold);
+mapElement.addEventListener('click', e => {
+  if (Date.now() < suppressMapClickUntil) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+mapElement.addEventListener('contextmenu', e => {
+  if (Date.now() < suppressMapClickUntil) e.preventDefault();
+});
+map.on('dragstart zoomstart', cancelDestinationHold);
 
 $('use-gps').onclick = () => {
   menu(false);
@@ -1430,28 +1475,50 @@ $('import').onchange = async e => {
   }
 };
 
-// Photon Search
+// Query providers independently; Census may be blocked by browser CORS.
 $('search-btn').onclick = async () => {
   const q = $('search').value.trim();
   if (q.length < 2) return notify('请输入至少两个字符的地址。', { level: 'info' });
-  if (searchBusy || Date.now() - lastSearch < 1200) return;
+  if (searchBusy) return;
   searchBusy = true;
-  lastSearch = Date.now();
   $('search-btn').disabled = true;
   $('search-results').textContent = '正在搜索…';
   try {
-    const key = q.toLowerCase();
-    const cache = read('search-cache-v2', {});
+    const center = current?.coords || [map.getCenter().lat, map.getCenter().lng];
+    const key = `${q.toLowerCase()}|${center.map(n => n.toFixed(2)).join(',')}|${Boolean(getKey())}`;
+    const cache = read('search-cache-v4', {});
     let results = cache[key];
     if (!results) {
-      const url = new URL(cfg.photonUrl || 'https://photon.komoot.io/api/');
-      url.search = new URLSearchParams({ q, limit: 10, lat: 34.05, lon: -118.24, bbox: '-119,33.4,-116.8,34.85' });
-      const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
-      if (!r.ok) throw Error();
-      const data = await r.json();
-      results = rankPhotonResults(data.features);
-      cache[key] = results;
-      write('search-cache-v2', Object.fromEntries(Object.entries(cache).slice(-30)));
+      const json = async (url, headers = {}) => {
+        const r = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+        if (!r.ok) throw Error('Geocoding unavailable');
+        return r.json();
+      };
+      const requests = geocodeQueries(q).flatMap(text => {
+        const photon = new URL(cfg.photonUrl || 'https://photon.komoot.io/api/');
+        photon.search = new URLSearchParams({ q: text, limit: 10, lat: center[0], lon: center[1], bbox: '-119,33.4,-116.8,34.85' });
+        const pelias = new URL(ORS_GEOCODE_URL);
+        pelias.search = new URLSearchParams({ text, 'focus.point.lat': center[0], 'focus.point.lon': center[1], 'boundary.country': 'US', layers: 'address,venue', size: 10 });
+        const nominatim = new URL('https://nominatim.openstreetmap.org/search');
+        nominatim.search = new URLSearchParams({ q: text, format: 'jsonv2', addressdetails: 1, countrycodes: 'us', limit: 5 });
+        const census = new URL('https://geocoding.geo.census.gov/geocoder/locations/onelineaddress');
+        census.search = new URLSearchParams({ address: text, benchmark: 'Public_AR_Current', format: 'json' });
+        return [
+          json(photon).then(d => ({photon: d.features || []})),
+          getKey() ? json(pelias, { Authorization: getKey() }).then(d => ({pelias: d.features || []})) : Promise.resolve({pelias: [], unavailable: true}),
+          json(nominatim).then(d => ({nominatim: nominatimFeatures(d)})),
+          json(census).then(d => ({census: censusFeatures(d)})).catch(() => ({census: [], unavailable: true})),
+        ];
+      });
+      const providers = await Promise.allSettled(requests);
+      if (providers.every(r => r.status === 'rejected' || r.value.unavailable)) throw Error('Geocoding unavailable');
+      const features = source => providers.flatMap(r => r.status === 'fulfilled' ? r.value[source] || [] : []);
+      results = mergeGeocodeResults(q, features('photon'), features('pelias'), features('nominatim'), features('census'));
+      // Census is optional (often CORS-blocked); require all other providers before caching.
+      if (providers.every(r => r.status === 'fulfilled')) {
+        cache[key] = results;
+        write('search-cache-v4', Object.fromEntries(Object.entries(cache).slice(-30)));
+      }
     }
     $('search-results').replaceChildren();
     for (const hit of results) {
@@ -1472,7 +1539,7 @@ $('search-btn').onclick = async () => {
       div.append(b);
       $('search-results').append(div);
     }
-    if (!results.length) $('search-results').textContent = '没有找到结果。试试英文地名，或地图点选起点。';
+    if (!results.length) $('search-results').textContent = '没有找到结果。试试完整英文地址，或点选终点。';
   } catch {
     $('search-results').textContent = '搜索服务暂不可用。请检查网络，或使用已缓存搜索。';
   } finally {
@@ -1651,7 +1718,7 @@ async function planRoute(auto = false) {
       $('turns').replaceChildren();
       $('stop-nav').hidden = true;
       // Show conflict locations in warning red dashed line so the driver sees WHY it was blocked
-      L.polyline(coords, { color: '#b91c1c', weight: 5, opacity: 0.78, dashArray: '8 8', smoothFactor: 0 }).addTo(routeLayer);
+      L.polyline(routeDisplayCoords(coords, destination), { pane: ROUTE_PANE, renderer: routeRenderer, interactive: false, color: '#b91c1c', weight: 5, opacity: 0.78, dashArray: '8 8', smoothFactor: 0 }).addTo(routeLayer);
       for (const b of safety.blocking) {
         L.circleMarker(b.point, { radius: 12, color: '#991b1b', fillColor: '#fef08a', fillOpacity: 0.95, weight: 3 })
           .bindTooltip(`阻断：${b.feature.tags?.name || '限行路段'} (${label(b.restriction)})`)
@@ -1674,8 +1741,8 @@ async function planRoute(auto = false) {
     renderEdits();
     routeLayer.clearLayers();
     const rs = plannedRouteStyles();
-    L.polyline(coords, rs.casing).addTo(routeLayer);
-    L.polyline(coords, rs.line).addTo(routeLayer);
+    L.polyline(routeDisplayCoords(coords, destination), { ...rs.casing, renderer: routeRenderer }).addTo(routeLayer);
+    L.polyline(routeDisplayCoords(coords, destination), { ...rs.line, renderer: routeRenderer }).addTo(routeLayer);
     renderTurns(steps);
     renderHeightReminders();
     navStep = steps[0]?.type === 11 ? 1 : 0;

@@ -715,3 +715,7 @@ aside#tools-menu { position:absolute; top:var(--search-top); left:var(--edge-lef
 #route-heights:empty { display: none; }
 .height-info { color: #92400e; }
 .height-blocked { color: #b91c1c; font-weight: 700; }
+
+/* Full resolved address must remain readable on narrow screens. */
+.route-heading { align-items:flex-start; }
+#destination { display:block; min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.45; text-overflow:clip; }

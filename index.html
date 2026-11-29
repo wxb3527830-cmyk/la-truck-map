@@ -38,10 +38,11 @@
   <div class="bottom-chrome">
     <div class="map-actions">
       <p id="gps-accuracy-hint" role="status" hidden>定位不够准，请在 iPhone 设置中为 Safari（或当前浏览器）开启「精确位置」。</p>
+      <button id="pick-destination" type="button">点选终点</button>
       <button id="follow" type="button">◎ 开启定位</button>
       <button id="cancel-pick" type="button" hidden>✕ 取消选点</button>
     </div>
-  <section id="tab-route" class="route-card" aria-label="路线规划"><div class="route-heading"><span>↗ 卡车路线</span><input id="destination" readonly aria-label="已选目的地" placeholder="先搜索目的地"></div>      <button id="route-btn" type="button" class="primary">规划卡车路线</button>
+  <section id="tab-route" class="route-card" aria-label="路线规划"><div class="route-heading"><span>↗ 卡车路线</span><output id="destination" aria-label="已选目的地">先搜索目的地</output></div>      <button id="route-btn" type="button" class="primary">规划卡车路线</button>
       <button id="stop-nav" type="button" hidden>结束导航</button>
       <div id="route-status" class="notice" role="status">
         <strong class="route-banner-title" hidden></strong>

@@ -2206,6 +2206,16 @@ export function validateTruckOkBundle(okData, snapshotData) {
 export const auditTruckOkRoads = validateTruckOkBundle;
 
 // OpenRouteService migrated off the removed api.openrouteservice.org domain to HeiGIT's unified API gateway (2026-11-24).
+export const ORS_GEOCODE_URL = 'https://api.heigit.org/pelias/v1/search';
+export const ROUTE_PANE = 'plannedRoutePane';
+export const ROUTE_PANE_Z_INDEX = 450;
+
+export function routeDisplayCoords(coords, destination) {
+  const result = coords.map(p => p.slice());
+  if (result.length && destination && distance(result.at(-1), destination) > 20) result.push(destination.slice());
+  return result;
+}
+
 export const ORS_DIRECTIONS_URL = 'https://api.heigit.org/openrouteservice/v2/directions/driving-hgv/geojson';
 
 export const ROUTE_UNAVAILABLE_TITLE = '卡车路线功能暂未开通';
@@ -2229,8 +2239,8 @@ export function getRouteUnavailableState(hasKey) {
 // unmistakable on phones and clearly distinct from green OK roads (#22c55e), dashed driver-can-pass (#16a34a), and red/yellow restrictions (#dc2626).
 export function plannedRouteStyles() {
   return {
-    casing: { color: '#ffffff', weight: 13, opacity: 0.96, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 },
-    line: { color: '#2563eb', weight: 7.5, opacity: 0.98, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 },
+    casing: { pane: ROUTE_PANE, interactive: false, color: '#ffffff', weight: 13, opacity: 0.96, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 },
+    line: { pane: ROUTE_PANE, interactive: false, color: '#2563eb', weight: 7.5, opacity: 0.98, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 },
     startPin: { radius: 11, color: '#ffffff', weight: 3, fillColor: '#1d4ed8', fillOpacity: 1 },
     endPin: { radius: 11, color: '#ffffff', weight: 3, fillColor: '#dc2626', fillOpacity: 1 },
   };
@@ -2276,14 +2286,67 @@ export function isStandalone(nav = globalThis.navigator, match = globalThis.matc
 export function keySaveFeedback(saved, hasKey, standalone) {
   return { message: !saved ? '保存失败：浏览器存储不可用，请重试。' : hasKey ? '密钥已保存至本机（未联网验证）。' : '已清除本机密钥。', hint: saved && hasKey && !standalone ? KEY_INSTALL_HINT : '' };
 }
+// Convert public providers to the same GeoJSON address fields before ranking.
+export function nominatimFeatures(rows = []) {
+  return rows.map(r => ({geometry: {type: 'Point', coordinates: [Number(r.lon), Number(r.lat)]}, properties: {
+    ...r.address, housenumber: r.address?.house_number,
+    street: r.address?.road || r.address?.pedestrian || r.address?.residential,
+    name: r.name, label: r.display_name, type: r.addresstype || r.type,
+  }}));
+}
+export function censusFeatures(data) {
+  return (data?.result?.addressMatches || []).map(r => {
+    const a = r.addressComponents || {};
+    return {geometry: {type: 'Point', coordinates: [r.coordinates?.x, r.coordinates?.y]}, properties: {
+      housenumber: r.matchedAddress?.match(/^\d+[a-z]?(?:-\d+)?\b/i)?.[0],
+      street: [a.preDirection, a.preType, a.streetName, a.suffixType, a.suffixDirection].filter(Boolean).join(' '),
+      city: a.city, state: a.state, postcode: a.zip, label: r.matchedAddress, layer: 'address',
+    }};
+  });
+}
+export function geocodeQueries(query) {
+  // A bare US numbered street ends at its street suffix (optional direction).
+  const bare = /^\d+[a-z]?(?:-\d+)?\s+.+\s(?:st(?:reet)?|ave(?:nue)?|rd|road|blvd|boulevard|dr(?:ive)?|ln|lane|hwy|highway|ct|court|pl(?:ace)?|pkwy|parkway)\.?(?:\s+[NSEW]{1,2})?$/i;
+  return bare.test(query.trim()) ? [query, `${query}, CA`] : [query];
+}
+// Photon and Pelias share GeoJSON points but use different address field names.
+function normalizedGeocode(feature, source) {
+  if (feature?.geometry?.type !== 'Point') return null;
+  const [lon, lat] = feature.geometry.coordinates || [];
+  if (![lon, lat].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const p = feature.properties || {};
+  const house = String(p.housenumber || p.house_number || '');
+  const street = p.street || '';
+  const city = p.locality || p.city || p.town || p.village || p.county || '';
+  const state = p.region || p.state || p.region_a || '';
+  const address = [([house, street].filter(Boolean).join(' ')), city, state, p.postalcode || p.postcode].filter(Boolean);
+  const name = [...new Set([p.name && p.name !== street && p.name !== address[0] ? p.name : '', ...address].filter(Boolean))].join(', ') || p.label || p.name || '';
+  const centroid = ['street', 'city', 'district', 'locality', 'state', 'country', 'region', 'county', 'neighbourhood'].includes(p.layer || p.type) || ['highway', 'place', 'boundary'].includes(p.osm_key);
+  const poi = p.layer === 'venue' || (p.osm_key && !['highway', 'place', 'boundary'].includes(p.osm_key));
+  return { coords: [lat, lon], name, house, street, source, precision: house && street ? 100 : house ? 90 : poi ? 80 : !centroid && p.osm_type === 'N' ? 60 : centroid ? 0 : 20 };
+}
 export function rankPhotonResults(features = []) {
-  return features.filter(f => f?.geometry?.type === 'Point' && f.geometry.coordinates?.length >= 2 && f.geometry.coordinates.slice(0, 2).every(Number.isFinite))
-    .map(f => {
-      const p = f.properties || {};
-      const poi = p.osm_key && !['highway', 'place', 'boundary'].includes(p.osm_key);
-      const street = p.osm_key === 'highway' || ['street', 'city', 'district', 'locality', 'state', 'country'].includes(p.type);
-      return { coords: [f.geometry.coordinates[1], f.geometry.coordinates[0]], name: [p.name, p.housenumber, p.street, p.city, p.state].filter(Boolean).join(', '), precision: p.housenumber ? 100 : poi ? 80 : !street && p.osm_type === 'N' ? 60 : street ? 0 : 20 };
-    }).sort((a, b) => b.precision - a.precision);
+  return features.map(f => normalizedGeocode(f, 'photon')).filter(Boolean).sort((a, b) => b.precision - a.precision);
+}
+const addressWords = text => String(text).toLowerCase().replace(/\b(north(?:east|west)?|south(?:east|west)?|east|west)\b/g, w => ({north:'n',south:'s',east:'e',west:'w',northeast:'ne',northwest:'nw',southeast:'se',southwest:'sw'})[w]).replace(/\b(street|avenue|road|boulevard|drive|lane|highway|court|place|parkway)\b/g, w => ({street:'st',avenue:'ave',road:'rd',boulevard:'blvd',drive:'dr',lane:'ln',highway:'hwy',court:'ct',place:'pl',parkway:'pkwy'})[w]).replace(/[^a-z0-9]+/g, ' ').trim();
+export function mergeGeocodeResults(query, photon = [], pelias = [], nominatim = [], census = []) {
+  const q = addressWords(query);
+  const house = q.match(/^\d+[a-z]?(?:-\d+)?\b/)?.[0];
+  const candidates = [...rankPhotonResults(photon), ...[['pelias', pelias], ['nominatim', nominatim], ['census', census]].flatMap(([source, features]) => features.map(f => normalizedGeocode(f, source)).filter(Boolean))];
+  for (const c of candidates) {
+    const street = addressWords(c.street);
+    const matchesStreet = street && (` ${q} `).includes(` ${street} `);
+    c.score = c.precision + (house && c.house.toLowerCase() === house && matchesStreet ? 200 : 0)
+      - (house && c.house && c.house.toLowerCase() !== house ? 300 : 0)
+      - (house && !matchesStreet ? 400 : 0); // Wrong-street POIs must lose to a matching street.
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  const unique = [];
+  for (const c of candidates) {
+    // Keep distinct numbered premises even when their entrances are close together.
+    if (!unique.some(u => distance(u.coords, c.coords) < 28 && (!u.house || !c.house || u.house === c.house))) unique.push(c);
+  }
+  return unique.slice(0, 5);
 }
 export function refreshFailureStatus(base) {
   return /内置快照/.test(base) ? '限行数据用的是内置快照，在线更新没成功' : /缓存/.test(base) ? '限行数据用的是本机缓存，在线更新没成功' : '限行数据更新没成功，请核实现场路牌';
