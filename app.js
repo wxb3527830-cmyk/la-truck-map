@@ -4,7 +4,7 @@ import {
   restrictionValueText, placeRestrictionLabels, dedupeRouteAlternatives, routeCardSummary, routeCacheKey, createRouteCredentialIdentity,
   restrictionOverlayContext, restrictionOverlayParts, restrictionOverlayStyle,
   effectiveOrsKey, GPS_OPTIONS, selectGpsFix,
-  BBOX, OVERPASS_FETCH_TIMEOUT_MS, usableOverpassElements, mergeGeocodeResults, geocodeQueries, nominatimFeatures, censusFeatures, censusJsonp, isStandalone, keySaveFeedback, KEY_INSTALL_HINT, refreshFailureStatus,
+  BBOX, OVERPASS_FETCH_TIMEOUT_MS, usableOverpassElements, mergeGeocodeResults, supplementNominatim, geocodeQueries, nominatimFeatures, censusFeatures, censusJsonp, isStandalone, keySaveFeedback, KEY_INSTALL_HINT, refreshFailureStatus,
   OVERPASS_ENDPOINTS,
   buildOverpassQuery,
   overpassTiles,
@@ -1588,6 +1588,8 @@ $('import').onchange = async e => {
   }
 };
 
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
 // Census uses a bounded, one-shot JSONP request because its JSON endpoint has no CORS.
 $('search-btn').onclick = async () => {
   const q = $('search').value.trim();
@@ -1599,7 +1601,7 @@ $('search-btn').onclick = async () => {
   try {
     const center = current?.coords || [map.getCenter().lat, map.getCenter().lng];
     const key = `${q.toLowerCase()}|${center.map(n => n.toFixed(2)).join(',')}|${Boolean(getKey())}`;
-    const cache = read('search-cache-v5', {});
+    const cache = read('search-cache-v6', {});
     let results = cache[key];
     if (!results) {
       const json = async (url, headers = {}) => {
@@ -1613,7 +1615,7 @@ $('search-btn').onclick = async () => {
         const pelias = new URL(ORS_GEOCODE_URL);
         pelias.search = new URLSearchParams({ text, 'focus.point.lat': center[0], 'focus.point.lon': center[1], 'boundary.country': 'US', layers: 'address,venue', size: 10 });
         const nominatim = new URL('https://nominatim.openstreetmap.org/search');
-        nominatim.search = new URLSearchParams({ q: text, format: 'jsonv2', addressdetails: 1, countrycodes: 'us', limit: 5 });
+        nominatim.search = new URLSearchParams({ q: text, format: 'jsonv2', addressdetails: 1, countrycodes: 'us', limit: 5, dedupe: 0 });
         const census = new URL('https://geocoding.geo.census.gov/geocoder/locations/onelineaddress');
         census.search = new URLSearchParams({ address: text, benchmark: 'Public_AR_Current', format: 'jsonp' });
         return [
@@ -1626,11 +1628,18 @@ $('search-btn').onclick = async () => {
       const providers = await Promise.allSettled(requests);
       if (providers.every(r => r.status === 'rejected' || r.value.unavailable)) throw Error('Geocoding unavailable');
       const features = source => providers.flatMap(r => r.status === 'fulfilled' ? r.value[source] || [] : []);
-      results = mergeGeocodeResults(q, features('photon'), features('pelias'), features('nominatim'), features('census'));
+      const supplemented = await supplementNominatim(q, Object.fromEntries(['photon','pelias','nominatim','census'].map(p => [p, features(p)])), async address => {
+        await sleep(1100);
+        const url = new URL('https://nominatim.openstreetmap.org/search');
+        url.search = new URLSearchParams({...address, format:'jsonv2', addressdetails:1, countrycodes:'us', limit:5, dedupe:0});
+        return json(url);
+      });
+      const groups = supplemented.groups;
+      results = mergeGeocodeResults(q, groups.photon, groups.pelias, groups.nominatim, groups.census);
       // A transient Census failure must not freeze weaker results in the cache.
-      if (providers.every(r => r.status === 'fulfilled' && !(r.value.census && r.value.unavailable))) {
+      if (!supplemented.failed && providers.every(r => r.status === 'fulfilled' && !(r.value.census && r.value.unavailable))) {
         cache[key] = results;
-        write('search-cache-v5', Object.fromEntries(Object.entries(cache).slice(-30)));
+        write('search-cache-v6', Object.fromEntries(Object.entries(cache).slice(-30)));
       }
     }
     $('search-results').replaceChildren();
@@ -1672,12 +1681,12 @@ function renderTurns(steps) {
   });
 }
 
-async function requestOrsRoute(body, fallback = true) {
+async function requestOrsRoute(body, fallback = true, quiet = false) {
   routeRequests++;
   // Uses current HeiGIT OpenRouteService gateway (ORS_DIRECTIONS_URL) after 2026-11-24 domain migration.
   const epoch=routeEpoch;
   const signal=AbortSignal.timeout(body.alternative_routes ? 60000 : 25000);
-  const slowTimer=body.alternative_routes ? setTimeout(()=>{if(epoch===routeEpoch) setRouteStatus('长途路线备选计算较慢，最多约 1 分钟，请稍候…', 'loading');},8000) : null;
+  const slowTimer=!quiet && body.alternative_routes ? setTimeout(()=>{if(epoch===routeEpoch) setRouteStatus('长途路线备选计算较慢，最多约 1 分钟，请稍候…', 'loading');},8000) : null;
   let r, data;
   try {
     r = await fetch(ORS_DIRECTIONS_URL, {
@@ -1693,7 +1702,7 @@ async function requestOrsRoute(body, fallback = true) {
   } catch(err) {
     if(epoch===routeEpoch && fallback && body.alternative_routes && (err.name==='TimeoutError' || (signal.aborted && err.name==='AbortError'))) {
       const {alternative_routes,...single}=body;
-      return requestOrsRoute(single,false);
+      return requestOrsRoute(single,false,quiet);
     }
     throw err;
   } finally { clearTimeout(slowTimer); }
@@ -1703,7 +1712,7 @@ async function requestOrsRoute(body, fallback = true) {
     try { const data = await r.json(); message = String(data.error?.message || data.message || ''); } catch {}
     if (epoch===routeEpoch && fallback && body.alternative_routes && r.status === 400 && /alternativ|distance|100\s*km|maximum.*length/i.test(message)) {
       const { alternative_routes, ...single } = body;
-      return requestOrsRoute(single, false);
+      return requestOrsRoute(single, false, quiet);
     }
     const err = Error(`ORS HTTP ${r.status}`);
     err.status = r.status;
@@ -1870,7 +1879,7 @@ async function planRoute(auto = false) {
     const requestsBefore = routeRequests;
     let response = auto ? undefined : routeCache.get(cacheKey);
     const cached = Boolean(response);
-    if (!response) response = await requestOrsRoute(plan.body);
+    if (!response) response = await requestOrsRoute(plan.body, true, auto);
     else await Promise.resolve(); // Keep planning feedback observable on a cache hit.
     if (epoch !== routeEpoch) return;
 
@@ -1888,7 +1897,7 @@ async function planRoute(auto = false) {
       setRouteStatus('检测到候选路线经过已知限行，正在尝试重点绕行重算…', 'loading');
       try {
         const retryPlan = buildRoutePlan(start, destination, vehicle, eff, safety.blocking[0].point);
-        const retryResponse = await requestOrsRoute(retryPlan.body, false);
+        const retryResponse = await requestOrsRoute(retryPlan.body, false, auto);
         const retryRanked = rankRouteAlternatives(makeAlternatives(retryResponse,eff));
         const retryAlternatives = retryRanked.alternatives;
         const retryBest = retryAlternatives[retryRanked.recommendedIndex] || retryAlternatives[0];

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeGeocodeResults, routeDisplayCoords, plannedRouteStyles, ROUTE_PANE, ROUTE_PANE_Z_INDEX, ORS_GEOCODE_URL, geocodeQueries, nominatimFeatures, censusFeatures} from '../core.js';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {mergeGeocodeResults, structuredNominatimQuery, supplementNominatim, routeDisplayCoords, plannedRouteStyles, ROUTE_PANE, ROUTE_PANE_Z_INDEX, ORS_GEOCODE_URL, geocodeQueries, nominatimFeatures, censusFeatures} from '../core.js';
 const f=(coords,properties)=>({geometry:{type:'Point',coordinates:coords},properties});
 for (const [city,coords] of [['City of Industry',[-117.96,34.02]],['Ontario',[-117.60,34.04]],['Rowland Heights',[-117.90,33.98]]]) {
   test(`${city}: exact warehouse house number beats street and city centroids`,()=>{
@@ -175,5 +177,94 @@ test('tie breakers preserve primary scores, exclude same-source/wrong-house supp
     results=mergeGeocodeResults(query,[],[first],
       [point(-118.02,{city:'',display_name:'123 Test Street, Los Angeles, CA'})]);
     assert.equal(results[0].source,'nominatim');
+  }
+});
+
+const alcoaQuery='5383 Alcoa Ave, Vernon, CA 90058';
+const alcoaHouse={lat:'33.9952699',lon:'-118.2086564',address:{house_number:'5383',road:'Alcoa Avenue',town:'Vernon',state:'California'},addresstype:'house'};
+const streetGroups=()=>({photon:[],pelias:[],census:[],nominatim:nominatimFeatures([{lat:'34.0029391',lon:'-118.208781',address:{road:'Alcoa Avenue'},type:'street'}])});
+test('street-only results request structured Nominatim once and exact Alcoa house wins',async()=>{
+  let calls=0;
+  const {groups,failed}=await supplementNominatim(alcoaQuery,streetGroups(),async address=>{
+    calls++;assert.deepEqual(address,{street:'5383 Alcoa Ave',city:'Vernon',state:'CA'});return [alcoaHouse];
+  });
+  assert.equal(calls,1);assert.equal(failed,false);
+  const hits=mergeGeocodeResults(alcoaQuery,groups.photon,groups.pelias,groups.nominatim,groups.census);
+  assert.deepEqual(hits[0].coords,[33.9952699,-118.2086564]);assert.equal(hits[0].house,'5383');
+});
+test('matching house from any provider skips structured query',async()=>{
+  for(const provider of ['photon','pelias','nominatim','census']) {
+    const groups=streetGroups();groups[provider].push(...nominatimFeatures([alcoaHouse]));
+    let calls=0;await supplementNominatim(alcoaQuery,groups,async()=>{calls++;return [];});assert.equal(calls,0);
+  }
+});
+test('unparseable address skips structured query; structured failure quietly preserves originals',async()=>{
+  for(const query of ['5383 Alcoa Ave','Alcoa Ave, Vernon, CA','5383, Vernon, CA']) {
+    assert.equal(structuredNominatimQuery(query),null);
+    let calls=0;await supplementNominatim(query,streetGroups(),async()=>{calls++;return [];});assert.equal(calls,0);
+  }
+  const original=streetGroups();let calls=0;
+  const result=await supplementNominatim(alcoaQuery,original,async()=>{calls++;throw Error('offline');});
+  assert.equal(calls,1);assert.equal(result.groups,original);assert.equal(result.failed,true);
+  assert.deepEqual(mergeGeocodeResults(alcoaQuery,[],[],result.groups.nominatim),mergeGeocodeResults(alcoaQuery,[],[],original.nominatim));
+});
+test('structured fixture provider keys normalize fields and remain distinct from free text',async()=>{
+  const {providerRequest}=await import('../acceptance/common.mjs');
+  const url='https://nominatim.openstreetmap.org/search?state=CA&city=Vernon&street=5383%20Alcoa%20%20Ave';
+  assert.deepEqual(providerRequest(url),{provider:'nominatimStructured',query:'5383 alcoa ave|vernon|ca',key:'nominatimStructured:5383 alcoa ave|vernon|ca'});
+  assert.equal(providerRequest('https://nominatim.openstreetmap.org/search?q=5383+Alcoa+Ave').provider,'nominatim');
+});
+
+test('Nominatim options preserve provider identification and fixture keys',()=>{
+  for(const [query,expected] of [
+    ['q=5383+Alcoa++Ave',{provider:'nominatim',query:'5383 alcoa ave',key:'nominatim:5383 alcoa ave'}],
+    ['street=5383+Alcoa++Ave&city=Vernon&state=CA',{provider:'nominatimStructured',query:'5383 alcoa ave|vernon|ca',key:'nominatimStructured:5383 alcoa ave|vernon|ca'}],
+  ]) for(const options of ['', '&dedupe=0', '&limit=5&dedupe=1&format=jsonv2']) {
+    assert.deepEqual(providerRequest(`https://nominatim.openstreetmap.org/search?${query}${options}`),expected);
+  }
+});
+
+function appSearchHarness({query=alcoaQuery,house=false}={}) {
+  const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+  const elements=new Map(),requests=[],sleeps=[];
+  let releaseSleep;
+  const node=()=>({value:'',children:[],append(n){this.children.push(n);},replaceChildren(){this.children=[];}});
+  const $=id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);};
+  $('search').value=query;
+  const context=vm.createContext({$,URL,URLSearchParams,AbortSignal,
+    sleep:ms=>{sleeps.push(ms);return new Promise(resolve=>{releaseSleep=resolve;});},
+    searchBusy:false,current:{coords:[34,-118]},cfg:{},getKey:()=>'',read:()=>({}),write(){},notify(){},
+    geocodeQueries,ORS_GEOCODE_URL,nominatimFeatures,censusFeatures,supplementNominatim,mergeGeocodeResults,
+    document:{createElement:node},censusJsonp:async()=>({result:{addressMatches:[]}}),
+    fetch:async raw=>{
+      const url=new URL(raw);requests.push(url);
+      const p=providerRequest(url);
+      return {ok:true,json:async()=>p.provider==='nominatimStructured'?[alcoaHouse]:p.provider==='nominatim'
+        ?(house?[alcoaHouse]:[{lat:'34.0029',lon:'-118.2088',type:'street',address:{road:'Alcoa Avenue'}}]):{features:[]}};
+    },
+  });
+  vm.runInContext(source.slice(source.indexOf("$('search-btn').onclick ="),source.indexOf("$('search').onkeydown =")),context);
+  return {$,requests,sleeps,run:()=>$('search-btn').onclick(),release:()=>releaseSleep()};
+}
+test('app search waits 1.1s before structured request and sends dedupe=0 in both Nominatim URLs',async()=>{
+  const h=appSearchHarness(),{$,requests,sleeps}=h;
+  const pending=h.run();
+  // Flush provider promises without using a real delay; sleep remains pending.
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(sleeps,[1100]);
+  assert.equal(requests.filter(u=>providerRequest(u).provider==='nominatimStructured').length,0);
+  h.release();await pending;
+  const nom=requests.filter(u=>u.hostname==='nominatim.openstreetmap.org');
+  assert.equal(nom.length,2);
+  assert.deepEqual(nom.map(u=>providerRequest(u).provider),['nominatim','nominatimStructured']);
+  for(const url of nom)assert.equal(url.searchParams.get('dedupe'),'0');
+  assert.match($('search-results').children[0].children[0].textContent,/5383.*Alcoa/);
+});
+test('app search skips sleep when a house already matches or the address cannot be parsed',async()=>{
+  for(const options of [{house:true},{query:'Alcoa Avenue'}]) {
+    const h=appSearchHarness(options);
+    await h.run();
+    assert.deepEqual(h.sleeps,[]);
+    assert.equal(h.requests.filter(u=>providerRequest(u).provider==='nominatimStructured').length,0);
   }
 });

@@ -1,5 +1,6 @@
 import {jurupaPhoton,jurupaPelias,jurupaNominatim,jurupaCensus} from './geocode-fixtures.mjs';
 import assert from 'node:assert/strict';
+import {providerRequest} from '../acceptance/common.mjs';
 import path from 'node:path';
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve('.playwright');
 const {mkdirSync}=await import('node:fs');
@@ -31,7 +32,8 @@ async function setup({savedProfile,clearanceFeet,overlayFixture=false,mobile=fal
   const geocodeRequests=[];
   await context.route('https://nominatim.openstreetmap.org/search**',r=>{
     if(allGeocodeFailure)return r.abort();
-    const q=new URL(r.request().url()).searchParams.get('q');geocodeRequests.push(['nominatim',q]);
+    const u=new URL(r.request().url());assert.equal(u.searchParams.get('dedupe'),'0');
+    const q=u.searchParams.get('q');geocodeRequests.push(['nominatim',q]);
     return r.fulfill({json:jurupa&&q.endsWith(', CA')?jurupaNominatim:[]});
   });
   await context.route('https://geocoding.geo.census.gov/**',r=>{
@@ -131,6 +133,28 @@ async function setup({savedProfile,clearanceFeet,overlayFixture=false,mobile=fal
   return {context,page,click,menu,tab,search,ready,release:()=>releaseRoute?.(),geocodeRequests,get body(){return orsBody;},get calls(){return routeCalls;},get authorizationKinds(){return authorizationKinds;}};
 }
 try {
+  {
+    const j=await setup(),seen=[];
+    for(const url of ['https://photon.komoot.io/**','https://api.heigit.org/pelias/v1/search**']) {
+      await j.context.route(url,r=>r.fulfill({json:{features:[]}}));
+    }
+    await j.context.route('https://nominatim.openstreetmap.org/search**',r=>{
+      const u=new URL(r.request().url()),p=providerRequest(u);seen.push(p);
+      assert.equal(u.searchParams.get('dedupe'),'0');
+      const legacy=new URL(u);legacy.searchParams.delete('dedupe');
+      assert.deepEqual(p,providerRequest(legacy));
+      const structured=p.provider==='nominatimStructured';
+      return r.fulfill({json:[{lat:structured?'33.99527':'34.00293',lon:'-118.20866',
+        addresstype:structured?'house':'street',address:{road:'Alcoa Avenue',town:'Vernon',state:'California',...(structured?{house_number:'5383'}:{})}}]});
+    });
+    await j.ready();await j.page.locator('#search').fill('5383 Alcoa Ave, Vernon, CA 90058');await j.click('search-btn');
+    await j.page.locator('#search-results button').first().waitFor();
+    assert.deepEqual(seen.map(p=>p.provider),['nominatim','nominatimStructured']);
+    assert.equal(seen[0].key,'nominatim:5383 alcoa ave, vernon, ca 90058');
+    assert.equal(seen[1].key,'nominatimStructured:5383 alcoa ave|vernon|ca');
+    assert.match(await j.page.locator('#search-results .result span').first().textContent(),/5383.*Alcoa/);
+    await j.context.close();pass('Nominatim dedupe=0 preserves both browser requests and acceptance fixture keys');
+  }
   for(const geocodeFailure of [false,true]) {
     const j=await setup({mobile:true,jurupa:true,geocodeFailure});await j.ready();
     await j.page.locator('#search').fill('13052 Jurupa Ave');await j.click('search-btn');

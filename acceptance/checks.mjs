@@ -77,7 +77,7 @@ export function makeChecks(browser, base, options, track) {
                 return await r.fulfill({ response });
               } catch { state.providerErrors++; if (p.provider === 'census') state.censusErrors = true; return r.abort(); }
             };
-            return p.provider === 'nominatim' ? polite(fetch) : fetch();
+            return p.provider.startsWith('nominatim') ? polite(fetch) : fetch();
           }, realConfig: options.liveGeocode });
           await s.ready();
           // Start GPS before search so the provider focus is deterministic.

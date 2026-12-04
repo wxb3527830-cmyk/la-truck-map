@@ -1,5 +1,5 @@
 import { freewayTable, assertFreewayTable, freewayTableText, saveFreewayTable, assertSafetyTable, safetyCounterexample, saveSafetyTable } from './freeway.mjs';
-import { GPS, readJSON, ensure, choose, screenshot, censusScript } from './common.mjs';
+import { GPS, readJSON, ensure, choose, screenshot, censusScript, haversine } from './common.mjs';
 
 export async function checkFreeway(session, options, report) {
   const table=await freewayTable();
@@ -12,8 +12,8 @@ export async function checkFreeway(session, options, report) {
   await saveSafetyTable(table,counterexample);
   const text=freewayTableText(table);
   console.log(`  高速样本：${text}`);
-  report.freewayAverage=table.reduce((sum,r)=>sum+(r.recommended?.highway || 0),0)/6;
-  report.freewayBaselineAverage=table.reduce((sum,r)=>sum+r.baseline.highway,0)/6;
+  report.freewayAverage=table.reduce((sum,r)=>sum+(r.recommended?.highway || 0),0)/table.length;
+  report.freewayBaselineAverage=table.reduce((sum,r)=>sum+r.baseline.highway,0)/table.length;
   report.freewayAverageGain=report.freewayAverage-report.freewayBaselineAverage;
   // Keep browser coverage and the table available even if an aggregate assertion fails.
   const cases=(await readJSON('acceptance/geocode-cases.json')).cases;
@@ -88,7 +88,7 @@ export async function checkFreeway(session, options, report) {
   report.freewayBrowser={status:'pass',shares:true,recommendedFirst:true,switchDriftMaxPx:1,noExtras:true,slowStatusStable:true};
   report.liveFreeway=[];
   if(options.target==='live') {
-    for(const [lane,min] of [['L2',40],['L1',85],['L4',85]]) {
+    for(const [lane,min] of [['L2',40],['L1',85],['L4',85],['L7',80]]) {
       const started=Date.now(),s=await setup(lane,true,true);
       const text=await s.page.locator('#route-options button').first().innerText();
       const selected=s.page.locator('#route-options button[aria-pressed="true"]');
@@ -97,10 +97,22 @@ export async function checkFreeway(session, options, report) {
       ensure(Number.isFinite(share) && share>=min,`${lane} 真实 ORS 高速占比不足 ${min}%`);
       ensure(s.state.geometry && s.state.routeStatus===200,`${lane} 非真实 ORS 成功路线`);
       ensure(s.state.calls<=2,`${lane} 请求超过首次加一次降级`);
-      report.liveFreeway.push({lane,highwayPercent:share,durationMs:Date.now()-started,requests:s.state.calls});
+      let destinationErrorMeters;
+      if(lane==='L7') {
+        const truth=cases.find(c=>c.id===26);
+        const actual=await s.page.evaluate(()=>{
+          let point;
+          window.__truckMap.eachLayer(l=>{if(l.options?.draggable && l.getElement()?.querySelector('.end')) {const p=l.getLatLng();point=[p.lat,p.lng];}});
+          return point;
+        });
+        ensure(actual?.length===2,'L7 无法读取搜索终点');
+        destinationErrorMeters=haversine([truth.lat,truth.lon],actual);
+        ensure(destinationErrorMeters<=150,'L7 搜索终点偏差超过 150 m');
+      }
+      report.liveFreeway.push({lane,highwayPercent:share,durationMs:Date.now()-started,requests:s.state.calls,destinationErrorMeters});
       await screenshot(s.page,`11-freeway-live-${lane}`);await s.context.close();
     }
   } else report.liveFreeway={status:'skip',reason:'线上专用'};
   try { assertFreewayTable(table); } catch(e) { e.message+=`；${text}`;throw e; }
-  return `${text}；浏览器卡片/排序/切换/无 extras 通过；${options.target==='live'?'真实 3 条线路通过':'线上部分跳过：线上专用'}`;
+  return `${text}；浏览器卡片/排序/切换/无 extras 通过；${options.target==='live'?'真实 4 条线路通过':'线上部分跳过：线上专用'}`;
 }

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { routeRoadShares, rankRouteAlternatives, routeCardSummary, buildRoutePlan, formatRouteError, vehicleFromForm, validateRouteSafety, dedupeRouteAlternatives, routeCacheKey, ORS_DIRECTIONS_URL } from '../core.js';
-import { freewayTable, assertFreewayTable, assertSafetyTable, safetyCounterexample } from '../acceptance/freeway.mjs';
+import { routeRoadShares, routeLocalMiles, rankRouteAlternatives, routeCardSummary, buildRoutePlan, formatRouteError, vehicleFromForm, validateRouteSafety, dedupeRouteAlternatives, routeCacheKey, ORS_DIRECTIONS_URL } from '../core.js';
+import { freewayTable, freewayFixtureNames, assertFreewayTable, assertSafetyTable, safetyCounterexample } from '../acceptance/freeway.mjs';
 const feature=(coordinates=[[0,0],[0,.01],[0,.04]],duration=120)=>({geometry:{coordinates},properties:{summary:{distance:4000,duration},segments:[],extras:{waycategory:{values:[[0,1,3],[1,2,0]]},waytype:{values:[[0,2,1]]}}}});
 test('shares weight haversine edge distances, bit flags and State Road values',()=>{
   const f=feature();assert.ok(Math.abs(routeRoadShares(f).highway-.25)<1e-10);assert.equal(routeRoadShares(f).major,1);
@@ -125,29 +125,65 @@ test('slow loading message starts at 8s and timer is cleaned on completion',asyn
   assert.match(h.c.status.text,/长途路线备选计算较慢.*1 分钟/);assert.equal(h.c.status.mode,'loading');
   resolve(success());await pending;assert.equal(h.timers.size,0);
 });
+test('quiet requests never schedule a slow message, including timeout and 400 fallback',async()=>{
+  for(const first of [null,timeout(),{ok:false,status:400,json:async()=>({message:'alternative distance'})}]) {
+    const h=requestHarness(first?[first]:[]);let resolve;
+    const fetch=h.c.fetch;
+    h.c.fetch=(...args)=>h.bodies.length===0&&first?fetch(...args):new Promise(r=>{resolve=r;});
+    const pending=h.c.requestOrsRoute({alternative_routes:{}},true,true);
+    await new Promise(r=>setImmediate(r));
+    assert.equal(h.timers.size,0);assert.equal(h.c.status,undefined);
+    resolve(success());await pending;
+    assert.equal(h.timers.size,0);assert.equal(h.c.status,undefined);
+  }
+});
 test('fixed samples use real safety and meet highway acceptance thresholds',async()=>{
   const table=await freewayTable();assertFreewayTable(table);
 });
-test('offline thresholds include 80% average, +5 points and 85% on every long lane',async()=>{
+test('offline gates retain mean boundaries, general local/highway OR rule and Alcoa limits',async()=>{
   const table=await freewayTable();
+  assert.equal(table.length,(await freewayFixtureNames()).length);
+  const renamed=structuredClone(table);renamed.find(r=>r.lane==='L7').lane='L9';
+  assert.throws(()=>assertFreewayTable(renamed),/缺少必需线路 L7/);
   for(const row of table) {
-    row.baseline.highway=row.lane==='L2'?.25:.85;
-    row.recommended.highway=row.lane==='L2'?.55:.85;
+    row.baseline.highway=.75;
+    row.recommended.highway=.8;
+    row.recommended.localMiles={total:4,initial:1,terminal:3};
   }
+  table[1].baseline.highway=.55;table[1].recommended.highway=.8;
+  // Exactly 80% and 5 points average (L2 gain .25, others adjusted to .021428...).
+  for(const row of table.filter(r=>r.lane!=='L2')) row.baseline.highway=.8-(.4-.25)/7;
   assert.doesNotThrow(()=>assertFreewayTable(table));
-  const belowAverage=structuredClone(table);
-  belowAverage[1].recommended.highway=.549;
-  assert.throws(()=>assertFreewayTable(belowAverage),/平均高速不足 80%/);
-  const belowGain=structuredClone(table);
-  belowGain[1].baseline.highway=.251;
-  assert.throws(()=>assertFreewayTable(belowGain),/平均高速提升不足 5 个百分点/);
-  for(const lane of ['L1','L3','L4','L5','L6']) {
-    const belowLong=structuredClone(table);
-    const row=belowLong.find(r=>r.lane===lane);
-    row.baseline.highway=row.recommended.highway=.849;
-    belowLong[1].recommended.highway=.56;
-    assert.throws(()=>assertFreewayTable(belowLong),new RegExp(lane+' 长途线路高速不足 85%'));
+  let bad=structuredClone(table);bad[0].recommended.highway-=.0001;
+  assert.throws(()=>assertFreewayTable(bad),/平均高速不足 80%/);
+  bad=structuredClone(table);bad[0].baseline.highway+=.0001;
+  assert.throws(()=>assertFreewayTable(bad),/平均高速提升不足 5 个百分点/);
+  for(const row of table) {
+    bad=structuredClone(table);const r=bad.find(r=>r.lane===row.lane);
+    r.recommended.localMiles.total=4.001;
+    assert.throws(()=>assertFreewayTable(bad),/总本地超过 4 mi/);
   }
+  const highway=structuredClone(table);highway[0].recommended.highway=.85;highway[0].recommended.localMiles.total=5;
+  assert.doesNotThrow(()=>assertFreewayTable(highway));
+  for(const lane of ['L7','L8']) for(const [field,limit] of [['total',4],['initial',1],['terminal',3]]) {
+    bad=structuredClone(table);const r=bad.find(r=>r.lane===lane);
+    r.recommended.highway=.85;r.recommended.localMiles[field]=limit+.001;
+    assert.throws(()=>assertFreewayTable(bad),new RegExp(lane+'.*本地超过'));
+  }
+});
+test('local miles sum geometry, separate both ends and count intermediate local roads',()=>{
+  const f=feature([[0,0],[0,.01],[0,.02],[0,.03],[0,.04],[0,.05]]);
+  f.properties.extras.waytype.values=[[0,5,1]];
+  f.properties.extras.waycategory.values=[[0,1,0],[1,2,3],[2,3,0],[3,4,1],[4,5,0]];
+  const m=routeLocalMiles(f),edge=m.initial;
+  assert.ok(Math.abs(m.total-3*edge)<1e-10);assert.ok(Math.abs(m.terminal-edge)<1e-10);
+  assert.ok(Math.abs(m.total/(1-routeRoadShares(f).highway)-edge*5)<1e-10);
+  f.properties.extras.waycategory.values=[[0,5,0]];
+  const all=routeLocalMiles(f);assert.equal(all.total,all.initial);assert.equal(all.total,all.terminal);
+  f.properties.extras.waycategory.values=[[0,5,1]];
+  assert.deepEqual(routeLocalMiles(f),{total:0,initial:0,terminal:0});
+  delete f.properties.extras;assert.equal(routeLocalMiles(f),null);
+  assert.equal(routeLocalMiles(null),null);
 });
 // Actual planRoute + requestOrsRoute with an injected transport; no real service.
 function planHarness(responses,{auto=false}={}) {
@@ -166,6 +202,17 @@ function planHarness(responses,{auto=false}={}) {
   vm.runInContext(between('function makeAlternatives(', 'function selectAlternative(')+between('async function planRoute(', "$('route-btn').onclick"),c);
   return h;
 }
+test('actual auto planner suppresses slow timers on initial and focused requests; manual planning keeps them',async()=>{
+  for(const auto of [false,true]) {
+    const h=planHarness([],{auto});const timerCounts=[];
+    const blocked=feature();blocked.properties.segments=[{steps:[{instruction:'blocked'}]}];
+    h.c.fetch=async()=>{timerCounts.push(h.timers.size);return timerCounts.length===1?{ok:true,json:async()=>({features:[blocked]})}:success();};
+    h.c.validateRouteSafety=(coords,steps)=>steps[0]?.instruction==='blocked'?{safe:false,blocking:[{point:[34,-118]}]}:{safe:true,blocking:[]};
+    await h.c.planRoute(auto);
+    assert.deepEqual(timerCounts,auto?[0,0]:[1,1]);
+    assert.equal(h.c.route.safety.safe,true);
+  }
+});
 test('actual planner accepts timeout fallback route; second failure shows existing Chinese error',async()=>{
   const h=planHarness([timeout(),success()]);await h.c.planRoute();
   assert.equal(h.bodies.length,2);assert.equal(h.c.route.safety.safe,true);assert.equal(h.c.recommendedRoute,0);
@@ -195,12 +242,12 @@ test('invalidated request cannot overwrite status at 8s or start timeout fallbac
   [...h.timers.values()][0].fn();assert.equal(h.c.status.text,'已停止');
   reject(timeout());await assert.rejects(pending);assert.deepEqual(h.timeouts,[60000]);assert.equal(h.timers.size,0);
 });
-test('release allowlist carries all six route fixtures and excludes key paths',()=>{
+test('release allowlist carries all route fixtures and excludes key paths',()=>{
   const script=fs.readFileSync(new URL('../scripts/release-files.mjs',import.meta.url),'utf8');
   const c=vm.createContext({fixed:[],withConfig:false});
   vm.runInContext(script.slice(script.indexOf('const allowed ='),script.indexOf('function fail('))+'\nglobalThis.allowed=allowed;',c);
-  for(let i=1;i<=6;i++)assert.equal(c.allowed(`acceptance/fixtures/routes/L${i}.json`),true);
-  for(const file of ['ors_key.txt','_codex_run/ors_key.txt','acceptance/fixtures/routes/L7.json'])assert.equal(c.allowed(file),false);
+  for(let i=1;i<=8;i++)assert.equal(c.allowed(`acceptance/fixtures/routes/L${i}.json`),true);
+  for(const file of ['ors_key.txt','_codex_run/ors_key.txt','acceptance/fixtures/routes/L0.json'])assert.equal(c.allowed(file),false);
 });
 
 test('all HGV alternatives share full vehicle restrictions, including timeout fallback',async()=>{
@@ -216,7 +263,7 @@ test('all HGV alternatives share full vehicle restrictions, including timeout fa
     for(const sent of h.bodies) assert.deepEqual(sent.options.profile_params.restrictions,restrictions);
   }
 });
-test('six fixed lanes have zero blocking on recommended/default routes and red blockers last',async()=>{
+test('eight fixed lanes have zero blocking on recommended/default routes and red blockers last',async()=>{
   const table=await freewayTable();assertSafetyTable(table);
   for(const row of table) {
     const rawRecommended=row.safety.raw.filter(r=>r.text.includes('推荐路线'));

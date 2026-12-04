@@ -15,7 +15,7 @@ async function main() {
   try {
     server = await baseServer(options); browser = await launchBrowser();
     for (const c of cases) {
-      const fixture = { photon: {}, pelias: {}, nominatim: {}, census: {} }; let errors = 0, s;
+      const fixture = { photon: {}, pelias: {}, nominatim: {}, nominatimStructured: {}, census: {} }; let errors = 0, s;
       try {
         s = await createSession(browser, server.url, { realConfig: true, provider: async (r, p) => {
           const fetch = async () => {
@@ -30,7 +30,7 @@ async function main() {
               await r.fulfill({ response });
             } catch { errors++; await r.abort().catch(() => {}); }
           };
-          return p.provider === 'nominatim' ? polite(fetch) : fetch();
+          return p.provider.startsWith('nominatim') ? polite(fetch) : fetch();
         } });
         await s.ready(); await s.page.locator('#follow').click();
         await s.page.waitForFunction(() => Boolean(window.__gpsCallback));

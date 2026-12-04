@@ -30,10 +30,16 @@ export function nominatimQueue() {
 export function providerRequest(raw) {
   const u = new URL(raw);
   const provider = u.origin === 'https://photon.komoot.io' && /^\/api\/?$/.test(u.pathname) ? 'photon'
-    : u.origin === 'https://nominatim.openstreetmap.org' && u.pathname === '/search' ? 'nominatim'
+    : u.origin === 'https://nominatim.openstreetmap.org' && u.pathname === '/search' ? (u.searchParams.has('street') ? 'nominatimStructured' : 'nominatim')
     : u.origin === 'https://api.heigit.org' && u.pathname === '/pelias/v1/search' ? 'pelias'
     : u.origin === 'https://geocoding.geo.census.gov' && u.pathname === '/geocoder/locations/onelineaddress' ? 'census' : null;
   if (!provider) return null;
+  // Keys depend only on query fields, never transport/options such as dedupe.
+  // Structured key: normalized street|city|state, independent of URL parameter order.
+  if (provider === 'nominatimStructured') {
+    const query = ['street','city','state'].map(k => (u.searchParams.get(k) || '').trim().replace(/\s+/g, ' ').toLowerCase()).join('|');
+    return {provider, query, key:`${provider}:${query}`};
+  }
   const query = (u.searchParams.get(provider === 'census' ? 'address' : provider === 'pelias' ? 'text' : 'q') || '').trim().replace(/\s+/g, ' ').toLowerCase();
   return { provider, query, key: `${provider}:${query}` };
 }
@@ -139,7 +145,7 @@ export async function createSession(browser, base, opts = {}) {
     if (p) {
       if (opts.provider) return opts.provider(route, p, state);
       if (p.provider === 'census') return route.fulfill(censusScript(req.url(), { result: { addressMatches: [] } }));
-      return route.fulfill({ json: p.provider === 'nominatim' ? [] : mockGeocode(opts.dest || DEST) });
+      return route.fulfill({ json: p.provider.startsWith('nominatim') ? [] : mockGeocode(opts.dest || DEST) });
     }
     if (u.origin === 'https://api.heigit.org' && u.pathname.startsWith('/openrouteservice/v2/directions/')) {
       state.calls++;
@@ -184,7 +190,7 @@ export async function createSession(browser, base, opts = {}) {
     },
   };
 }
-export async function search(page, query = '123 Test Street', timeout = 18000) {
+export async function search(page, query = '123 Test Street', timeout = 30000) {
   await page.locator('#search').fill(query);
   await page.locator('#search-btn').click();
   await page.waitForFunction(() => !document.querySelector('#search-btn').disabled, null, { timeout });

@@ -2341,6 +2341,23 @@ export function geocodeQueries(query) {
   const bare = /^\d+[a-z]?(?:-\d+)?\s+.+\s(?:st(?:reet)?|ave(?:nue)?|rd|road|blvd|boulevard|dr(?:ive)?|ln|lane|hwy|highway|ct|court|pl(?:ace)?|pkwy|parkway)\.?(?:\s+[NSEW]{1,2})?$/i;
   return bare.test(query.trim()) ? [query, `${query}, CA`] : [query];
 }
+// Conservative US address parser: require an explicit street suffix, city and state.
+export function structuredNominatimQuery(query) {
+  const match = String(query).trim().match(/^(\d+[a-z]?(?:-\d+)?\s+.+?\s(?:st(?:reet)?|ave(?:nue)?|rd|road|blvd|boulevard|dr(?:ive)?|ln|lane|hwy|highway|ct|court|pl(?:ace)?|pkwy|parkway)\.?(?:\s+[NSEW]{1,2})?),?\s+([a-z][a-z .'-]*?),?\s+(CA|California|[A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?$/i);
+  if (!match) return null;
+  return {street: match[1], city: match[2].trim(), state: match[3]};
+}
+// At most one additional request, only when no provider has the queried house.
+export async function supplementNominatim(query, groups, request) {
+  const house = String(query).trim().match(/^\d+[a-z]?(?:-\d+)?\b/i)?.[0].toLowerCase();
+  if (!house || Object.values(groups).flat().some(f => normalizedGeocode(f, '')?.house.toLowerCase() === house)) return {groups, failed:false};
+  const address = structuredNominatimQuery(query);
+  if (!address) return {groups, failed:false};
+  try {
+    const rows = await request(address);
+    return {groups: {...groups, nominatim: [...(groups.nominatim || []), ...nominatimFeatures(rows)]}, failed:false};
+  } catch { return {groups, failed:true}; }
+}
 // Photon and Pelias share GeoJSON points but use different address field names.
 function normalizedGeocode(feature, source) {
   if (feature?.geometry?.type !== 'Point') return null;
@@ -2609,6 +2626,21 @@ export function routeRoadShares(feature) {
   const highway=share(extras?.waycategory?.values,v=>(v & 1)!==0);
   const major=share(extras?.waytype?.values,v=>v===1);
   return highway===null || major===null ? null : {highway,major};
+}
+// Local distance in miles, using the same geometry edges/highway bit as shares.
+// With no highway, the entire route is both its initial and terminal local leg.
+export function routeLocalMiles(feature) {
+  if (!routeRoadShares(feature)) return null;
+  const coords=feature.geometry.coordinates;
+  const rows=feature.properties.extras.waycategory.values;
+  let total=0, initial=0, terminal=0, seenHighway=false;
+  for (const [a,b,value] of rows) {
+    let meters=0;
+    for(let i=a+1;i<=b;i++) meters+=distance([coords[i-1][1],coords[i-1][0]],[coords[i][1],coords[i][0]]);
+    if(value & 1) { if(meters>0) { seenHighway=true; terminal=0; } }
+    else { total+=meters; terminal+=meters; if(!seenHighway) initial+=meters; }
+  }
+  return {total:total/1609.344, initial:initial/1609.344, terminal:terminal/1609.344};
 }
 export function rankRouteAlternatives(alternatives = []) {
   const duration=a=>Number.isFinite(a.duration) ? a.duration : Infinity;
