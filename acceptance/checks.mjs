@@ -3,8 +3,8 @@ import path from 'node:path';
 import { DEFAULT_TRUCK_HEIGHT_M, HEIGHT_MARGIN_M, geocodeQueries } from '../core.js';
 import { ROOT, GPS, CheckError, Skip, ensure, reasonOf, readJSON, haversine, createSession, search, choose, navigation, view, screenshot, nominatimQueue, censusScript, parseCensusScript } from './common.mjs';
 
-export const titles = ['地址定位准确度', '限高判断', '路线不消失', '缩放与红色', '搜索框与规划键', '画面不抖', '内置钥匙免设置'];
-export const budgets = [110000, 35000, 18000, 18000, 45000, 20000, 40000];
+export const titles = ['地址定位准确度', '限高判断', '路线不消失', '缩放与红色', '搜索框与规划键', '画面不抖', '内置钥匙免设置', '限行标注', '备选路线'];
+export const budgets = [110000, 35000, 18000, 18000, 45000, 20000, 40000, 45000, 45000];
 export function makeChecks(browser, base, options, track) {
   const session = async opts => {
     ensure(!options.signal?.aborted, '本项检查已超时');
@@ -180,6 +180,7 @@ export function makeChecks(browser, base, options, track) {
         await s.page.locator('#search-results button').first().tap(); await navigation(s.page);
         for (const mode of ['success', '500', 'hold']) {
           s.state.mode = mode;
+
           await s.page.evaluate(() => {
             window.__acceptFeedback = false;
             const e = document.querySelector('#route-status');
@@ -194,6 +195,10 @@ export function makeChecks(browser, base, options, track) {
             observer.observe(e, { subtree: true, childList: true, characterData: true, attributes: true });
           });
           const before = s.state.calls;
+          if(mode !== 'success') {
+            await s.page.locator('#pick-destination').tap();
+            await s.page.evaluate(mode => window.__truckMap.fire('click', {latlng:{lat:mode==='500'?34.065:34.07,lng:-118.236}}), mode);
+          }
           await s.page.locator('#route-btn').tap();
           await s.page.waitForFunction(() => window.__acceptFeedback, null, { timeout: 1000 });
           if (mode === 'hold') {
@@ -253,6 +258,136 @@ export function makeChecks(browser, base, options, track) {
       ensure(s.state.calls > 0 && s.state.authPresent, '路线请求未携带有效的 Authorization');
       ensure(await s.page.locator('#goto-ors-settings').isHidden(), '规划时出现钥匙设置提示');
       return real ? '空白用户以内置钥匙取得真实 ORS 路线（200、有几何）' : '空白用户无需设置；模拟路线成功，请求已携带 Authorization（仅检查有无）';
+    },
+
+    async () => {
+      const center = [34.134253, -117.986338];
+      const s = await session({ realSnapshot: true, gps: { ...GPS, latitude:center[0], longitude:center[1] } }); await s.ready();
+      for (const z of [14,15,16,17]) {
+        await view(s.page,z,center);
+        const result = await s.page.evaluate(() => {
+          const m=document.querySelector('#map').getBoundingClientRect();
+          const labels=[...document.querySelectorAll('.restriction-label')].map(e=>({text:e.textContent,b:e.getBoundingClientRect().toJSON()}));
+          return {labels,m:m.toJSON(),layers:Object.values(window.__truckMap._layers).filter(l=>['#dc2626','#d97706'].includes(l.options?.color)).length};
+        });
+        ensure(z===14 ? !result.labels.length && !result.layers : result.labels.length>0 && result.labels.length<=30, `z${z} 标签/图层数量不正确`);
+        await screenshot(s.page, `8-labels-z${z}`);
+        for (const [i,l] of result.labels.entries()) {
+          ensure(/^(限[高长宽] \d+'\d{1,2}"|(?:限重|轴重) [\d.]+ t \/ [\d,]+ lbs|禁止卡车|条件禁行)$/.test(l.text),'标签文字格式错误');
+          ensure(l.b.left>=result.m.left && l.b.right<=result.m.right && l.b.top>=result.m.top && l.b.bottom<=result.m.bottom,'标签越出地图');
+          for(const other of result.labels.slice(i+1)) ensure(Math.min(l.b.right,other.b.right)<=Math.max(l.b.left,other.b.left)||Math.min(l.b.bottom,other.b.bottom)<=Math.max(l.b.top,other.b.top),'标签重叠');
+        }
+      }
+      await s.context.close();
+      // Original centre is ban-heavy. Host measured 40 maxheight/maxweight
+      // tags here within 400 m in the real snapshot, away from LAX roads.
+      const valueCenter = [33.92, -118.21];
+      const values = await session({ realSnapshot: true, gps: { ...GPS, latitude:valueCenter[0], longitude:valueCenter[1] } });
+      await values.ready();
+      for (const z of [15,16,17]) {
+        await view(values.page,z,valueCenter);
+        const labels = await values.page.locator('.restriction-label').allTextContents();
+        ensure(labels.some(text=>/限高|限重/.test(text)),`z${z} 缺少限高或限重数值标签（第二真实快照中心）`);
+        await screenshot(values.page, `8-value-labels-z${z}`);
+      }
+      await values.context.close();
+      for (const kind of ['height','weight']) {
+        const snap={elements:[{type:'node',id:990001,lat:34.055,lon:-118.238,tags:kind==='height'?{maxheight:'12 ft'}:{maxweight:'10'}}]};
+        const t=await session({snapshot:snap}); await t.ready(); await view(t.page,16);
+        const badge=t.page.locator('.restriction-label').first(); await badge.waitFor();
+        ensure(await badge.getAttribute('data-color')==='#dc2626','默认车红色错误');
+        await badge.tap();
+        ensure(await t.page.evaluate(()=>document.querySelectorAll('.leaflet-popup').length===1),'标签点击后必须恰好一个弹窗');
+        const popup=await t.page.locator('.leaflet-popup-content').innerText();
+        ensure(popup.includes('你的车：') && popup.includes(`13'6"`) && popup.includes('80,000 lbs') && popup.includes('过不去') && popup.includes(kind==='height'?`12'0"`:'10 t'),'弹窗缺限制值、车辆值或通行结论');
+        await t.page.locator('.leaflet-popup-close-button').click();
+        await t.page.locator('#menu-open').click(); await t.page.locator('[data-tab="vehicle"]').click();
+        await t.page.locator(kind==='height'?'#height':'#weight').fill(kind==='height'?`11'6"`:'15000');
+        await t.page.locator('#vehicle-form button[type="submit"]').click();
+        await t.page.locator('#menu-close').click();
+        await t.page.waitForFunction(()=>document.querySelector('.restriction-label')?.dataset.color==='#d97706');
+        ensure(await t.page.evaluate(()=>Object.values(window.__truckMap._layers).some(l=>l.options?.color==='#d97706')),'改车后线条没变黄');
+        await t.page.locator('.restriction-label').first().tap();
+        ensure(await t.page.evaluate(()=>document.querySelectorAll('.leaflet-popup').length===1),'改车后标签点击必须恰好一个弹窗');
+        ensure((await t.page.locator('.leaflet-popup-content').innerText()).includes('可通过'),'改车后弹窗未刷新');
+        await t.context.close();
+      }
+      for(const height of [664,844]) {
+        const t=await session({height}); await t.ready();
+        ensure(await t.page.locator('#map-disclaimer').evaluate(e=>{const b=e.getBoundingClientRect();return /OpenStreetMap/.test(e.textContent)&&/没标不代表能过/.test(e.textContent)&&b.top>=0&&b.bottom<=innerHeight&&getComputedStyle(e).pointerEvents==='none';}),'主地图提示语不可见');
+        await choose(t.page); await navigation(t.page);
+        for(const sel of ['#search','#route-btn','#stop-nav','#route-options button']) ensure(await t.page.locator(sel).first().evaluate(e=>{e.scrollIntoView({block:'nearest'});const b=e.getBoundingClientRect();return e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}),'提示语遮挡操作');
+        await t.context.close();
+      }
+      return '真实快照 z14–17 数量/格式/碰撞/边界；真实车辆表单即时改色与弹窗；两种高度提示语及点击通过';
+    },
+    async () => {
+      const bodies=[];
+      const directions=async(r,body)=>{
+        bodies.push(body);
+        const [a,b]=body.coordinates;
+        const feature=(mid,duration,name)=>({type:'Feature',geometry:{type:'LineString',coordinates:[a,mid,b]},properties:{summary:{distance:1200+duration,duration},segments:[{steps:[{type:11,instruction:name,distance:600,way_points:[0,1]},{type:10,instruction:'Arrive',distance:0,way_points:[2,2]}]}]}});
+        const B=feature([-118.245,34.055],180,'Route B');
+        return r.fulfill({json:{features:[feature([-118.23,34.055],120,'Route A'),B,feature([-118.238,34.055],240,'Route C'),structuredClone(B)]}});
+      };
+      const s=await session({height:664,clearance:'12 ft',directions}); await s.ready(); await choose(s.page); await navigation(s.page);
+      ensure(/无实时路况.*已通过本地已知限高与禁行校验.*转向文字为 ORS 英文/.test(await s.page.locator('#route-status-text').innerText()),'规划状态缺实时路况/安全校验/英文转向说明');
+      const cards=s.page.locator('#route-options button'); ensure(await cards.count()===3,'备选未去重为三张卡片');
+      ensure(bodies.length===1 && bodies[0].alternative_routes?.target_count===3,'每次规划应一次请求三条路线');
+      const r=bodies[0].options?.profile_params?.restrictions;
+      ensure(r.height>=DEFAULT_TRUCK_HEIGHT_M+HEIGHT_MARGIN_M && Math.abs(r.weight-36.2874)<0.01,'默认车辆高重未传入 ORS');
+      for(const i of [0,1]) ensure(/mi/.test(await cards.nth(i).innerText()) && /分钟|小时/.test(await cards.nth(i).innerText()) && /沿途无已知限行/.test(await cards.nth(i).innerText()),'安全卡片缺摘要');
+      ensure(/不推荐.*经过限高 12'0"/.test(await cards.nth(2).innerText()),'危险路线缺原因');
+      ensure(await cards.nth(0).getAttribute('aria-pressed')==='true','未默认选 A');
+      const shape=()=>s.page.locator('.leaflet-plannedRoute-pane svg path[stroke="#2563eb"]').getAttribute('d');
+      const before=await shape(); const boxes=[]; let activeShape=before;
+      for(const i of [1,2,0,1]) {
+        if(i===2) activeShape=await shape();
+        await cards.nth(i).tap();
+        ensure(await cards.nth(i===2?1:i).getAttribute('aria-pressed')==='true','卡片选中状态错误');
+        ensure((await s.page.locator('#route-status-text').innerText()).includes('无实时路况'),'切换后缺无实时路况');
+        await screenshot(s.page, `9-route-${String.fromCharCode(65+i)}-664`);
+        boxes.push(await s.page.evaluate(()=>['#search','#map'].map(sel=>{const b=document.querySelector(sel).getBoundingClientRect();return [b.x,b.y,b.width,b.height];})));
+        if(i===1) {ensure((await shape())!==before,'选择 B 未换蓝线');ensure((await s.page.locator('#turns').innerText()).includes('Route B'),'转向未刷新 B');ensure(!/12'0"/.test(await s.page.locator('#route-heights').innerText()),'限高提醒未刷新 B');}
+        if(i===2) { ensure(await s.page.locator('#stop-nav').isVisible(),'点危险卡片中断了安全导航'); ensure((await shape())===activeShape,'点危险卡片替换了当前安全路线'); ensure(/不推荐/.test(await cards.nth(i).innerText())&&!/推荐路线/.test(await cards.nth(i).innerText()) && await cards.nth(i).evaluate(e=>getComputedStyle(e).color==='rgb(220, 38, 38)'),'C 被推荐或未标红'); }
+      }
+      ensure(await s.page.locator('.leaflet-plannedRoute-pane svg path[stroke="#93c5fd"]').count()===2,'其它路线未淡显');
+      for(let i=0;i<2;i++)for(let j=0;j<4;j++)ensure(Math.max(...boxes.map(b=>b[i][j]))-Math.min(...boxes.map(b=>b[i][j]))<=1,'切换路线抖动');
+      await s.page.locator('#route-btn').tap(); await navigation(s.page); ensure(bodies.length===1,'相同车辆起终点未命中缓存');
+      await s.page.locator('#menu-open').click(); await s.page.locator('[data-tab="vehicle"]').click(); await s.page.locator('#height').fill(`14'0"`); await s.page.locator('#vehicle-form button[type="submit"]').click(); await s.page.locator('#menu-close').click();
+      await s.page.locator('#route-btn').tap(); await navigation(s.page); ensure(bodies.length===2,'改车高未重新请求');
+      await s.page.locator('#menu-open').click(); await s.page.locator('[data-tab="vehicle"]').click();
+      await s.page.locator('#weight').fill('70000');
+      await s.page.locator('#vehicle-form button[type="submit"]').click(); await s.page.locator('#menu-close').click();
+      await s.page.locator('#route-btn').tap(); await navigation(s.page);
+      ensure(bodies.length===3,'改车重未重新请求');
+      await s.page.locator('#menu-open').click(); await s.page.locator('[data-tab="vehicle"]').click(); await s.page.locator('#length').fill('65'); await s.page.locator('#length-unit').selectOption('ft'); await s.page.locator('#vehicle-form button[type="submit"]').click(); await s.page.locator('#menu-close').click();
+      await s.page.locator('#route-btn').tap(); await navigation(s.page); ensure(bodies.length===4,'改车长未重新请求');
+      ensure(Math.abs(bodies[3].options.profile_params.restrictions.weight-31.7515)<0.01 && Math.abs(bodies[3].options.profile_params.restrictions.length-19.812)<0.01,'车重/车长未传入 ORS');
+      await s.context.close();
+      const fallback=[];
+      const t=await session({directions:async(r,body)=>{fallback.push(body); if(body.alternative_routes)return r.fulfill({status:400,json:{error:{message:'alternative_routes distance limit exceeded'}}}); const [a,b]=body.coordinates;return r.fulfill({json:{features:[{geometry:{coordinates:[a,b]},properties:{summary:{distance:120000,duration:7200},segments:[]}}]}});}});
+      await t.ready(); await choose(t.page); await navigation(t.page);
+      ensure(fallback.length===2 && fallback[0].alternative_routes && !fallback[1].alternative_routes && await t.page.locator('#route-options button').count()===1,'备选拒绝后未只降级重试一次'); await t.context.close();
+      let unsafeRequests=0;
+      const u=await session({clearance:'12 ft',directions:async(r,body)=>{
+        unsafeRequests++; const [a,b]=body.coordinates;
+        return r.fulfill({json:{features:[[-118.23,34.053],[-118.245,34.053]].map((mid,i)=>({geometry:{coordinates:[a,mid,[-118.238,34.055],b]},properties:{summary:{distance:1200+i*300,duration:120+i*60},segments:[]}}))}});
+      }});
+      await u.ready(); await choose(u.page);
+      await u.page.waitForFunction(()=>document.querySelectorAll('#route-options button').length>0 && !document.querySelector('#route-status').classList.contains('route-loading'));
+      const unsafeCards=u.page.locator('#route-options button');
+      ensure(await unsafeCards.count()===2,'全危险路线缺卡片');
+      for(let i=0;i<await unsafeCards.count();i++) {
+        await unsafeCards.nth(i).tap();
+        ensure(await unsafeCards.nth(i).evaluate(e=>e.classList.contains('unsafe')&&getComputedStyle(e).color==='rgb(220, 38, 38)'&&/不推荐.*12'0"/.test(e.textContent)),'全危险卡片未标红或缺原因');
+        ensure(await u.page.locator('#stop-nav').isHidden(),'危险路线启动导航');
+      }
+      ensure(unsafeRequests<=2,'全危险规划超出两次请求'); const count=unsafeRequests;
+      await u.page.locator('#route-btn').tap();
+      await u.page.waitForFunction(()=>!document.querySelector('#route-status').classList.contains('route-loading'));
+      ensure(unsafeRequests===count,'重复危险规划未命中缓存'); await u.context.close();
+      return '单请求/去重/默认高重/安全推荐/切换几何提醒转向/缓存/改车失效/400 降级/小屏无抖动通过';
     },
   ];
 }

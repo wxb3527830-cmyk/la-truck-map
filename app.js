@@ -1,5 +1,6 @@
 import { pinVisibleViewport, isIosInAppBrowser } from './viewport.js';
 import {
+  restrictionValueText, placeRestrictionLabels, dedupeRouteAlternatives, routeCardSummary, routeCacheKey, createRouteCredentialIdentity,
   restrictionOverlayContext, restrictionOverlayParts, restrictionOverlayStyle,
   effectiveOrsKey, GPS_OPTIONS, selectGpsFix,
   BBOX, OVERPASS_FETCH_TIMEOUT_MS, usableOverpassElements, mergeGeocodeResults, geocodeQueries, nominatimFeatures, censusFeatures, censusJsonp, isStandalone, keySaveFeedback, KEY_INSTALL_HINT, refreshFailureStatus,
@@ -94,6 +95,8 @@ map.on('move zoom viewreset popupopen', syncPopupTransform);
 
 const truckOkLayer = L.layerGroup().addTo(map);
 const osmLayer = L.layerGroup().addTo(map);
+const restrictionLabelPane = map.createPane('restrictionLabelPane');
+restrictionLabelPane.style.zIndex = '450';
 const labelLayer = L.layerGroup().addTo(map);
 const editLayer = L.layerGroup().addTo(map);
 const routePane = map.createPane(ROUTE_PANE);
@@ -124,6 +127,16 @@ let pickMode = null;
 let draft = null;
 let draftInitialForm = null;
 
+let routeAlternatives = [];
+let selectedRoute = -1;
+let recommendedRoute = -1;
+let routeRequests = 0;
+const routeCache = new Map();
+Object.defineProperty(window, '__routes', { value: Object.freeze({
+  get count() { return routeAlternatives.length; },
+  get selected() { return selectedRoute; },
+  get requests() { return routeRequests; },
+}) });
 let route = null;
 let origin = null;
 let destination = null;
@@ -157,10 +170,25 @@ const turnSpoken = new Set();
 const store = createEditStore(cfg);
 
 const POPUP_OPTS = {
+  autoClose: true,
   autoPanPaddingTopLeft: [16, 80],
   autoPanPaddingBottomRight: [16, 100],
   maxWidth: 300,
 };
+
+let lastRestrictionPopup = null;
+function openRestrictionPopup(latlng, entry) {
+  const key = entry.feature.id ?? entry.feature;
+  const now = performance.now();
+  if (lastRestrictionPopup?.key === key && now - lastRestrictionPopup.time < 400
+      && map.hasLayer(lastRestrictionPopup.popup)) return;
+  map.closePopup();
+  // Leaflet leaves closed popups in the pane for its 200 ms fade-out.
+  // Remove those closed elements before attaching the replacement.
+  map.getPane('popupPane').querySelectorAll('.leaflet-popup').forEach(el => el.remove());
+  const popup = L.popup(POPUP_OPTS).setLatLng(latlng).setContent(buildOsmPopupElement(entry)).openOn(map);
+  lastRestrictionPopup = { key, time: now, popup };
+}
 
 const say = text => {
   if (!settings.voice || !window.speechSynthesis || Date.now() - lastSpeech < 4500) return false;
@@ -227,6 +255,7 @@ truckOkLayer.remove();
 
 function recomputeOverrides() {
   if (overrideFeaturesSource !== features || overrideEditsSource !== edits) {
+    routeCache.clear();
     cachedOverrideState = applyDriverOverrides(features, edits);
     overrideFeaturesSource = features;
     overrideEditsSource = edits;
@@ -265,6 +294,7 @@ function buildOsmPopupElement(entry) {
     bodyHtml += `<br>${origTexts.map(esc).join('<br>')}`;
     bodyHtml += `<br><b>${blocked ? '本车可能超限 / 禁入，请避让或核实' : '按已填尺寸可通行（含 3 英寸余量），仍需看路牌'}</b>`;
   }
+  bodyHtml += `<br>你的车：${esc(formatHeightImperial(vehicle.height))} / ${esc(formatWeightLbs(vehicle.weight))}<br><b style="color:${blocked ? '#dc2626' : '#d97706'}">${blocked ? '过不去' : '可通过'}</b>`;
   bodyHtml += `<br><small>条件、方向、时段及例外未自动判定</small>`;
   bodyHtml += `<br><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/${f.osmType}/${f.osmId}">查看 OSM 原始数据</a>`;
   div.innerHTML = bodyHtml;
@@ -297,128 +327,53 @@ function buildOsmPopupElement(entry) {
 }
 
 function getBadgeDescriptor(entry) {
-  const { feature: f, overrideType, effectiveRestrictions } = entry;
-  const drawCoords = f.displayCoords || f.coords;
-  const mid = featureMidpoint(drawCoords);
-  if (!mid) return null;
-
-  if (overrideType === 'can') {
-    return {
-      latlng: mid,
-      priority: 1,
-      width: 118,
-      height: 30,
-      html: `<div class="override-pill">✓ 司机标可通</div>`,
-      entry,
-    };
-  }
-
-  const rs = effectiveRestrictions;
-  const blocked = rs.some(r => relevant(r, vehicle));
-  const ban = rs.find(r => r.kind === 'ban');
-  const heightRs = rs.filter(r => r.kind === 'height' && r.value != null).sort((a, b) => a.value - b.value);
-  const weightRs = rs.filter(r => (r.kind === 'weight' || r.kind === 'axle') && r.value != null).sort((a, b) => a.value - b.value);
-
-  if (heightRs.length) {
-    const h = heightRs[0];
-    const b = formatHeightBadge(h.value, h.raw);
-    const isDriver = Boolean(h.driverOverride);
-    const hBlocked = relevant(h, vehicle);
-    const cls = heightPresentation(h, vehicle).className;
-    const prefix = isDriver ? '纠偏 ' : '↕ ';
-    return {
-      latlng: mid,
-      priority: isDriver ? 0 : (hBlocked ? 2 : 4),
-      width: isDriver ? 112 : 84,
-      height: 32,
-      html: `<div class="h-pill ${cls}">${prefix}${esc(b.imperial)}</div>`,
-      entry,
-    };
-  }
-
-  if (ban) {
-    const isDriver = Boolean(ban.driverOverride);
-    const isCond = Boolean(ban.conditional);
-    const cls = isDriver ? 'driver' : (isCond ? 'cond' : '');
-    const txt = isDriver ? '⊘ 司机禁行' : (isCond ? '⚠ 条件禁行' : '⊘ 禁卡车');
-    return {
-      latlng: mid,
-      priority: isDriver ? 0 : (isCond ? 3 : 1),
-      width: 104,
-      height: 32,
-      html: `<div class="ban-pill ${cls}">${txt}</div>`,
-      entry,
-    };
-  }
-
-  if (weightRs.length) {
-    const w = weightRs[0];
-    const lbsTxt = formatWeightLbs(w.value, w.raw);
-    return {
-      latlng: mid,
-      priority: blocked ? 4 : 6,
-      width: 132,
-      height: 30,
-      html: `<div class="weight-pill">限重 ${esc(lbsTxt)}</div>`,
-      entry,
-    };
-  }
-
-  return null;
+  const can = entry.overrideType === 'can';
+  const r = entry.effectiveRestrictions.find(r => relevant(r,vehicle) && restrictionValueText(r))
+    || entry.effectiveRestrictions.find(r => restrictionValueText(r));
+  if (!r && !can) return null;
+  const text = can ? '✓ 司机可通' : (r.kind === 'ban' ? (r.driverOverride || entry.overrideType === 'cannot' ? '司机禁行' : r.conditional ? '条件禁行' : '禁止卡车') : `${r.driverOverride || entry.overrideType === 'restriction' ? '纠偏 ' : ''}${restrictionValueText(r)}`);
+  const blocked = entry.effectiveRestrictions.some(r => relevant(r,vehicle));
+  const color = can ? '#15803d' : blocked ? '#dc2626' : '#d97706';
+  const latlng = featureMidpoint(entry.feature.displayCoords || entry.feature.coords);
+  const cls = r?.kind === 'height' ? ` h-pill ${heightPresentation(r,vehicle).className}` : '';
+  return {latlng,text,height:26,entry,html:`<div class="restriction-label${cls}" data-color="${color}" style="color:${color};border-color:${color}">${esc(text)}</div>`};
 }
-
+const labelMeasure = document.createElement('canvas');
+const labelWidths = new Map();
 function renderLabels() {
   labelLayer.clearLayers();
-  const zoom = map.getZoom();
   const view = overlayView();
-  const candidates = [];
-
-  for (const entry of visibleOsmEntries) {
-    const desc = getBadgeDescriptor(entry);
-    if (!desc) continue;
-    if (!restrictionOverlayParts([desc.latlng], view).length) continue;
-    candidates.push(desc);
-  }
-
-  // Sort by priority (driver overrides & no-truck & blocked low bridges first), then lowest clearance
-  candidates.sort((a, b) => a.priority - b.priority);
-
-  const placed = [];
-  const pad = zoom >= 15 ? 2 : (zoom >= 13 ? 8 : 16);
-  const maxBadges = zoom >= 15 ? 160 : (zoom >= 13 ? 80 : 40);
-  const maxBanAtFarZoom = zoom < 13 ? Math.floor(maxBadges * 0.5) : maxBadges;
-  let banPlaced = 0;
-
-  for (const c of candidates) {
-    if (placed.length >= maxBadges) break;
-    if (c.priority === 1 && banPlaced >= maxBanAtFarZoom) continue;
-    const pt = map.latLngToContainerPoint(c.latlng);
-    const halfW = (c.width / 2) + pad;
-    const halfH = (c.height / 2) + pad;
-    const box = { x1: pt.x - halfW, y1: pt.y - halfH, x2: pt.x + halfW, y2: pt.y + halfH };
-    const overlaps = placed.some(b => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2));
-    if (overlaps) continue;
-    placed.push(box);
-    if (c.priority === 1) banPlaced++;
-
-    const badge = L.marker(c.latlng, {
-      icon: L.divIcon({
-        className: 'map-badge',
-        html: c.html,
-        iconSize: [c.width, c.height],
-        iconAnchor: [c.width / 2, c.height / 2],
-      }),
-      zIndexOffset: c.priority <= 1 ? 300 : 200,
+  const center = followState.following && current ? L.latLng(current.coords) : map.getCenter();
+  const candidates = visibleOsmEntries.map(getBadgeDescriptor).filter(Boolean)
+    .filter(c => restrictionOverlayParts([c.latlng],view).length)
+    .map(c => ({...c,distance:map.distance(c.latlng,center)}))
+    .sort((a,b) => a.distance-b.distance).slice(0,60)
+    .map(c => {
+      let cached=labelWidths.get(c.entry.feature.id ?? c.entry.feature);
+      if(cached?.text!==c.text) {
+        const ctx=labelMeasure.getContext('2d'); ctx.font='600 12px Arial, sans-serif';
+        cached={text:c.text,width:Math.ceil(ctx.measureText(c.text).width)+16};
+        labelWidths.set(c.entry.feature.id ?? c.entry.feature,cached);
+      }
+      const pt=map.latLngToContainerPoint(c.latlng);
+      return {...c,width:cached.width,x:pt.x,y:pt.y};
     });
-    // Open popup independently on map so autoPan -> moveend -> renderLabels() never destroys an open popup.
-    badge.on('click', ev => {
-      if (ev?.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
-      L.popup(POPUP_OPTS)
-        .setLatLng(c.latlng)
-        .setContent(buildOsmPopupElement(c.entry))
-        .openOn(map);
+  const size=map.getSize();
+  for(const c of placeRestrictionLabels(candidates,size.x,size.y)) {
+    const marker = L.marker(c.latlng,{pane:'restrictionLabelPane',icon:L.divIcon({className:'map-badge',html:c.html,iconSize:[c.width,c.height],iconAnchor:[c.width/2,c.height/2]})})
+      .on('click', ev => {
+        if (ev?.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
+        openRestrictionPopup(c.latlng, c.entry);
+      })
+      .addTo(labelLayer);
+    const label = marker.getElement();
+    L.DomEvent.disableClickPropagation(label);
+    L.DomEvent.on(label, 'touchstart touchend touchcancel pointerdown pointerup pointercancel', L.DomEvent.stopPropagation);
+    // DOM taps bypass map delegation; retain the marker handler for keyboard activation.
+    L.DomEvent.on(label, 'click', ev => {
+      L.DomEvent.stopPropagation(ev);
+      openRestrictionPopup(c.latlng, c.entry);
     });
-    badge.addTo(labelLayer);
   }
 }
 
@@ -530,8 +485,7 @@ function renderOSM() {
       // Leaflet's popup auto-pan cannot immediately destroy its own popup.
       layer.on('click', ev => {
         if (ev?.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
-        L.popup(POPUP_OPTS).setLatLng(ev.latlng || coords[0])
-          .setContent(buildOsmPopupElement(entry)).openOn(map);
+        openRestrictionPopup(ev.latlng || coords[0], entry);
       });
       layer.addTo(osmLayer);
     }
@@ -693,6 +647,8 @@ function stopNavigation(message = '导航已结束。') {
   route = null;
   routeEpoch++;
   routeLayer.clearLayers();
+  routeAlternatives = []; selectedRoute = recommendedRoute = -1;
+  $('route-options').replaceChildren();
   $('route-heights').replaceChildren();
   $('turns').replaceChildren();
   $('stop-nav').hidden = true;
@@ -913,7 +869,7 @@ const vehicleKeys = ['weight', 'height', 'length', 'width', 'axle'];
 const defaultUnits = { weight: 'lb', height: 'ft', length: 'ft', width: 'ft', axle: 'lb' };
 function syncVehicleFormInputs() {
   for (const key of vehicleKeys) {
-    $(key).value = profileRaw[key] || '';
+    $(key).value = profileRaw[key] || (key === 'weight' ? '80000' : '');
     const sel = $(key + '-unit');
     const desired = profileRaw[key + 'Unit'] || defaultUnits[key];
     const hasOpt = Array.from(sel.options).some(o => o.value === desired);
@@ -965,6 +921,7 @@ $('test-alert').onclick = () => {
 // Keep the password field blank: the built-in key is never copied into the UI.
 $('ors-key').value = '';
 const getKey = () => effectiveOrsKey(read('ors-key', ''), cfg.orsKey);
+const routeCredentialIdentity = createRouteCredentialIdentity();
 function keyStatus() {
   const st = getRouteUnavailableState(Boolean(getKey()));
   setRouteStatus(st.message, st.available ? 'normal' : 'unavailable', st.title);
@@ -1559,7 +1516,8 @@ function renderTurns(steps) {
   });
 }
 
-async function requestOrsRoute(body) {
+async function requestOrsRoute(body, fallback = true) {
+  routeRequests++;
   // Uses current HeiGIT OpenRouteService gateway (ORS_DIRECTIONS_URL) after 2026-11-24 domain migration.
   const r = await fetch(ORS_DIRECTIONS_URL, {
     method: 'POST',
@@ -1572,6 +1530,12 @@ async function requestOrsRoute(body) {
     signal: AbortSignal.timeout(25000),
   });
   if (!r.ok) {
+    let message = '';
+    try { const data = await r.json(); message = String(data.error?.message || data.message || ''); } catch {}
+    if (fallback && body.alternative_routes && r.status === 400 && /alternativ|distance|100\s*km|maximum.*length/i.test(message)) {
+      const { alternative_routes, ...single } = body;
+      return requestOrsRoute(single, false);
+    }
     const err = Error(`ORS HTTP ${r.status}`);
     err.status = r.status;
     throw err;
@@ -1583,7 +1547,7 @@ async function requestOrsRoute(body) {
     err.status = 404;
     throw err;
   }
-  return f;
+  return data.features;
 }
 
 function fitRouteBounds(coords) {
@@ -1608,6 +1572,54 @@ function fitRouteBounds(coords) {
     maxZoom: 16,
     animate: false,
   });
+}
+
+function makeAlternatives(features, eff) {
+  return dedupeRouteAlternatives(features).map(f => {
+    const coords=f.geometry.coordinates.map(p=>[p[1],p[0]]);
+    const steps=(f.properties?.segments || []).flatMap(s=>s.steps || []);
+    return {f,coords,steps,safety:validateRouteSafety(coords,steps,vehicle,eff)};
+  });
+}
+function selectAlternative(index) {
+  const choice=routeAlternatives[index];
+  if(!choice) return;
+  if (!choice.safety.safe && route) {
+    notify('不推荐路线不能用于导航；当前安全路线继续导航。已阻止此次切换。', {level:'warn'});
+    return;
+  }
+  selectedRoute=index;
+  const {coords,steps,safety,f}=choice;
+  // Unsafe alternatives may be inspected; they never start GPS navigation.
+  route=safety.safe ? {coords,steps} : null;
+  routeLayer.clearLayers();
+  routeAlternatives.forEach((r,i)=>{
+    if(i!==index) L.polyline(routeDisplayCoords(r.coords,destination),{pane:ROUTE_PANE,renderer:routeRenderer,color:'#93c5fd',weight:3,opacity:0.6,interactive:false,smoothFactor:0}).addTo(routeLayer);
+  });
+  const rs=plannedRouteStyles();
+  L.polyline(routeDisplayCoords(coords,destination),{...rs.casing,renderer:routeRenderer}).addTo(routeLayer);
+  L.polyline(routeDisplayCoords(coords,destination),{...rs.line,...(!safety.safe ? {color:'#b91c1c',dashArray:'8 8'} : {}),renderer:routeRenderer}).addTo(routeLayer);
+  $('route-options').replaceChildren(...routeAlternatives.map((r,i)=>{
+    const button=document.createElement('button'); button.type='button';
+    button.textContent=routeCardSummary(r.f,r.safety,i,i===recommendedRoute);
+    button.className=r.safety.safe ? 'route-option' : 'route-option unsafe';
+    button.setAttribute('aria-pressed',String(i===index));
+    button.onclick=()=>selectAlternative(i); return button;
+  }));
+  renderTurns(steps);
+  $('route-heights').replaceChildren(...routeHeightReminders(coords,allRestrictions(),vehicle).map(reminder=>{
+    const li=document.createElement('li'); li.textContent=reminder.text; li.className=reminder.blocked?'height-blocked':'height-info';return li;
+  }));
+  navStep=steps[0]?.type===11 ? 1 : 0; offCount=0; turnSpoken.clear();
+  $('stop-nav').hidden=!safety.safe;
+  const notes=[];
+  if(safety.safe) notes.push('已通过本地已知限高与禁行校验（仍不能替代现场路牌及商业卡车导航）');
+  else notes.push('已拒绝不安全路线：未启动导航，请调整起终点或使用专业卡车导航核实');
+  if(safety.warnings?.length) notes.push(`沿途有 ${safety.warnings.length} 处有条件/需核实限行，请注意路牌`);
+  if(safety.turnaroundWarnings?.length) notes.push(safety.turnaroundWarnings.join('；'));
+  if(!vehicle.height || !vehicle.weight) notes.push('未填全车高/车重，校验可能不完整');
+  setRouteStatus(`${routeCardSummary(f,safety,index,index===recommendedRoute)}（无实时路况）。${notes.join('。')}。转向文字为 ORS 英文。`,safety.safe?'normal':'blocked');
+  renderOSM(); renderEdits();
 }
 
 async function planRoute(auto = false) {
@@ -1663,6 +1675,8 @@ async function planRoute(auto = false) {
   }
   if (current?.isDemo && auto) return;
 
+  routeAlternatives = []; selectedRoute = recommendedRoute = -1;
+  $('route-options').replaceChildren();
   const epoch = ++routeEpoch;
   activePlanKey = requestKey();
   routeBusy = true;
@@ -1673,24 +1687,39 @@ async function planRoute(auto = false) {
   try {
     const eff = allRestrictions();
     let plan = buildRoutePlan(start, destination, vehicle, eff);
-    let f = await requestOrsRoute(plan.body);
+    const cacheKey = routeCacheKey(start,destination,vehicle,routeCredentialIdentity(getKey()));
+    const requestsBefore = routeRequests;
+    let response = auto ? undefined : routeCache.get(cacheKey);
+    const cached = Boolean(response);
+    if (!response) response = await requestOrsRoute(plan.body);
+    else await Promise.resolve(); // Keep planning feedback observable on a cache hit.
     if (epoch !== routeEpoch) return;
 
+    let alternatives = makeAlternatives(response,eff);
+    let best = alternatives.filter(a=>a.safety.safe).sort((a,b)=>a.f.properties.summary.duration-b.f.properties.summary.duration)[0] || alternatives[0];
+    if(!best) throw Error('没有返回可用路线');
+    let f = best.f;
     let coords = f.geometry.coordinates.map(p => [p[1], p[0]]);
     let steps = (f.properties.segments || []).flatMap(s => s.steps || []);
     let safety = validateRouteSafety(coords, steps, vehicle, eff);
 
     // If first route hits a known restriction (e.g. outside initial 15 km ORS avoid box), retry focused on that conflict
-    if (!safety.safe && safety.blocking.length) {
+    if (!cached && !safety.safe && safety.blocking.length && routeRequests-requestsBefore<2) {
       setRouteStatus('检测到候选路线经过已知限行，正在尝试重点绕行重算…', 'loading');
       try {
         const retryPlan = buildRoutePlan(start, destination, vehicle, eff, safety.blocking[0].point);
-        const retryF = await requestOrsRoute(retryPlan.body);
+        const retryResponse = await requestOrsRoute(retryPlan.body, false);
+        const retryAlternatives = makeAlternatives(retryResponse,eff);
+        const retryBest = retryAlternatives.filter(a=>a.safety.safe).sort((a,b)=>a.f.properties.summary.duration-b.f.properties.summary.duration)[0] || retryAlternatives[0];
+        if(!retryBest) throw Error('没有返回可用路线');
+        const retryF = retryBest.f;
         if (epoch !== routeEpoch) return;
         const retryCoords = retryF.geometry.coordinates.map(p => [p[1], p[0]]);
         const retrySteps = (retryF.properties.segments || []).flatMap(s => s.steps || []);
         const retrySafety = validateRouteSafety(retryCoords, retrySteps, vehicle, eff);
         if (retrySafety.safe || retrySafety.blocking.length < safety.blocking.length) {
+          alternatives = retryAlternatives;
+          response = retryResponse;
           f = retryF;
           coords = retryCoords;
           steps = retrySteps;
@@ -1702,64 +1731,12 @@ async function planRoute(auto = false) {
     }
 
     if (epoch !== routeEpoch) return;
-    const heightReminders = routeHeightReminders(coords, eff, vehicle);
-    const renderHeightReminders = () => $('route-heights').replaceChildren(...heightReminders.map(reminder => {
-      const li = document.createElement('li');
-      li.textContent = reminder.text;
-      li.className = reminder.blocked ? 'height-blocked' : 'height-info';
-      return li;
-    }));
-
-    // HARD BLOCK: refuse to accept or start navigation on a route violating known no-truck / low-clearance limits!
-    if (!safety.safe) {
-      route = null;
-      routeLayer.clearLayers();
-      $('route-heights').replaceChildren();
-      $('turns').replaceChildren();
-      $('stop-nav').hidden = true;
-      // Show conflict locations in warning red dashed line so the driver sees WHY it was blocked
-      L.polyline(routeDisplayCoords(coords, destination), { pane: ROUTE_PANE, renderer: routeRenderer, interactive: false, color: '#b91c1c', weight: 5, opacity: 0.78, dashArray: '8 8', smoothFactor: 0 }).addTo(routeLayer);
-      for (const b of safety.blocking) {
-        L.circleMarker(b.point, { radius: 12, color: '#991b1b', fillColor: '#fef08a', fillOpacity: 0.95, weight: 3 })
-          .bindTooltip(`阻断：${b.feature.tags?.name || '限行路段'} (${label(b.restriction)})`)
-          .addTo(routeLayer);
-      }
-      const conflictSummary = safety.blocking
-        .slice(0, 3)
-        .map(b => `${b.feature.tags?.name || '限行点'}（${label(b.restriction)}）`)
-        .join('；');
-      const msg = `已拒绝不安全路线：候选路线经过 ${safety.blocking.length} 处已知禁行或超限路段（${conflictSummary}）。未启动导航，请调整起终点或使用专业卡车导航核实。`;
-      renderHeightReminders();
-      setRouteStatus(msg, 'blocked');
-      notify(msg, { level: 'danger', voice: !auto });
-      if (!auto) fitRouteBounds(coords);
-      return;
-    }
-
-    route = { coords, steps };
-    renderOSM();
-    renderEdits();
-    routeLayer.clearLayers();
-    const rs = plannedRouteStyles();
-    L.polyline(routeDisplayCoords(coords, destination), { ...rs.casing, renderer: routeRenderer }).addTo(routeLayer);
-    L.polyline(routeDisplayCoords(coords, destination), { ...rs.line, renderer: routeRenderer }).addTo(routeLayer);
-    renderTurns(steps);
-    renderHeightReminders();
-    navStep = steps[0]?.type === 11 ? 1 : 0;
-    offCount = 0;
-    turnSpoken.clear();
-    $('stop-nav').hidden = false;
-
-    const summary = f.properties.summary;
-    const notes = [];
-    if (safety.warnings.length) notes.push(`沿途有 ${safety.warnings.length} 处有条件/需核实限行，请注意路牌`);
-    if (safety.turnaroundWarnings.length) notes.push(safety.turnaroundWarnings.join('；'));
-    if (!vehicle.height || !vehicle.weight) notes.push('未填全车高/车重，校验可能不完整');
-    const noteStr = notes.length ? ` ⚠ ${notes.join('。')}。` : ' 已通过本地已知限高与禁行校验（仍不能替代现场路牌及商业卡车导航）。';
-    setRouteStatus(
-      `${(summary.distance / 1609.344).toFixed(1)} mi · 约 ${Math.round(summary.duration / 60)} 分钟（无实时路况）。${noteStr} 转向文字为 ORS 英文。`,
-      'normal'
-    );
+    routeCache.set(cacheKey,response);
+    if(routeCache.size>20) routeCache.delete(routeCache.keys().next().value);
+    routeAlternatives = alternatives;
+    recommendedRoute = safety.safe ? alternatives.findIndex(a=>a.f===f) : -1;
+    route = null; // A new plan replaces the previous navigation only after validation.
+    selectAlternative(recommendedRoute>=0 ? recommendedRoute : 0);
     if (!auto) fitRouteBounds(coords);
   } catch (err) {
     if (epoch === routeEpoch) {

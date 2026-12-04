@@ -81,7 +81,7 @@ test('OSM and driver units do not confuse US tons, metric or feet/inches', () =>
   assert.ok(Math.abs(vehicleFromForm({ height: "13'6\"", heightUnit: 'ft' }).height - 4.1148) < 0.0001);
 });
 
-test('US-only clearance and weight formatting: feet/inches only (no meters), pounds only, never rounded UP', () => {
+test('US-only clearance and weight formatting: feet/inches only (no meters), dual weight labels, never rounded UP', () => {
   const h129 = parseLimit('12\'9"', 'height');
   const h135 = parseLimit('13\'5"', 'height');
   const h68 = parseLimit('6\'8"', 'height');
@@ -118,8 +118,8 @@ test('US-only clearance and weight formatting: feet/inches only (no meters), pou
   assert.equal(formatWeightLbs(5), '11,023 lbs');
   assert.equal(formatWeightShort(5), '11,023 lbs');
   const wLbl = label({ kind: 'weight', raw: '5 t', value: 5 });
-  assert.equal(wLbl, '限重 11,023 lbs');
-  assert.ok(!/短吨|公吨|\bt\b/i.test(wLbl));
+  assert.equal(wLbl, '限重 5 t / 11,023 lbs');
+  assert.ok(!/短吨|公吨/i.test(wLbl));
 
   // Distances use ft / mi, never meters
   assert.match(formatDistanceUS(150), /ft$/);
@@ -842,7 +842,7 @@ test('Codex Review3 Blocker 3: unknown, multi-value, and conditional limits neve
   const snap = JSON.parse(fs.readFileSync('data/osm-snapshot.json', 'utf8'));
   for (const f of fromOverpass(snap)) {
     for (const r of f.restrictions) {
-      const out = label(r);
+      const out = label(r).replace(/ [\d.]+ t \/ [\d,]+ lbs/g, ' dual-weight');
       assert.ok(
         !/\d\s*(?:m|cm|mm|kg|t|st|tons?|tonnes?)\b/i.test(out) && !/weight\s*[<>]/i.test(out),
         `Leaked raw metric/ton text in label(${f.id}): ${out}`
@@ -1461,7 +1461,7 @@ test('Phone readability & UI contracts: muted OSM basemap, green rendering, larg
   assert.ok(legendSize >= 12.5, `expected .legend font-size >= 12.5px, got ${legendSize}`);
 
   // Service worker cache bumped & caches truck-ok-roads.json; server.mjs allows it
-  assert.match(sw, /CACHE='la-truck-v1-20'/);
+  assert.match(sw, /CACHE='la-truck-v1-21'/);
   assert.ok(sw.includes('./data/truck-ok-roads.json'));
   assert.ok(srv.includes('/data/truck-ok-roads.json'));
 });

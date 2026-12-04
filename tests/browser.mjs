@@ -470,7 +470,7 @@ try {
   assert.equal(busy.calls,1,'identical in-flight taps are coalesced');
   await busy.click('route-btn');
   await waitForNavigation(busy.page);
-  assert.equal(busy.calls,2,'a later tap still refreshes the route');
+  assert.equal(busy.calls,1,'a later identical plan reuses the route cache');
   const visibleRoute=await busy.page.evaluate(()=>{
     const map=window.__truckMap,rect=document.querySelector('#map').getBoundingClientRect();
     const top=Math.max(...['.search-dock','.map-top','#alert'].map(sel=>{const e=document.querySelector(sel);return e.getClientRects().length?e.getBoundingClientRect().bottom:0;}));

@@ -17,6 +17,7 @@
 <main>
   <section class="map-shell" aria-label="限行地图">
     <div id="map"></div>
+    <div id="map-disclaimer">数据来自 OpenStreetMap，可能不全，没标不代表能过</div>
     <div class="map-chrome">
     <div class="search-dock">
       <button id="menu-open" aria-label="更多工具" aria-expanded="false" aria-controls="tools-menu">☰</button>
@@ -51,6 +52,7 @@
       <button id="route-pick-start" type="button" hidden>在地图上点选起点</button>
       <button id="goto-ors-settings" type="button" class="goto-settings-btn" hidden>前往「设置」填入免费 ORS API Key →</button>
       <p id="gps-notice" role="status" hidden></p>
+      <div id="route-options" aria-label="备选路线"></div>
       <ul id="route-heights" aria-label="沿途限高提醒"></ul>
       <ol id="turns"></ol>
     </section>
@@ -110,7 +112,7 @@
             </select>
           </div>
         </label>
-        <p class="hint">默认车高 13'6"（约 4.11 米）。低于车高加约 3 英寸余量的限高必须避让；更高的限高仅作提醒。</p>
+        <p class="hint">默认总重 80,000 lbs，默认车高 13'6"（约 4.11 米）。低于车高加约 3 英寸余量的限高必须避让；更高的限高仅作提醒。</p>
         <label>总长
           <div class="input-row">
             <input id="length" type="number" min="0.1" step="any" placeholder="例如 65">

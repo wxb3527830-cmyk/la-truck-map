@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { dedupeRouteAlternatives, routeCardSummary, routeCacheKey, createRouteCredentialIdentity } from '../core.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -40,6 +41,7 @@ function harness({missing=false, busy=false}={}) {
   vm.runInContext([
     between('function setPosition(', 'function setPlanningUi('),
     between('function setPlanningUi(', "$('follow').onclick"),
+    between('function makeAlternatives(', 'async function planRoute('),
     between('async function planRoute(', "$('route-btn').onclick"),
   ].join('\n'),context);
   return {context,$,geo,timers,queued};
@@ -101,7 +103,10 @@ for (const changed of ['origin','destination','vehicle','epoch']) test(`busy pla
 function routingHarness() {
   const h=harness(),c=h.context,calls=[],fits=[];
   Object.assign(c,{
-    restrictionsReady:true,getKey:()=>true,allRestrictions:()=>[],
+    routeRequests:0,restrictionsReady:true,getKey:()=>true,allRestrictions:()=>[],
+    dedupeRouteAlternatives,routeCardSummary,routeCacheKey,routeCredentialIdentity:createRouteCredentialIdentity(),ROUTE_PANE:'plannedRoutePane',
+    routeCache:new Map(),routeAlternatives:[],selectedRoute:-1,recommendedRoute:-1,
+    document:{createElement(){return {setAttribute(k,v){this[k]=v;}};}},
     buildRoutePlan,validateRouteSafety,routeHeightReminders,plannedRouteStyles,routeDisplayCoords,routeRenderer:{},
     requestOrsRoute:body=>new Promise(resolve=>calls.push({body,resolve})),
     routeLayer:{clearLayers(){}},L:{polyline:()=>({addTo(){}})},
@@ -111,14 +116,14 @@ function routingHarness() {
   });
   const release=index=>{
     const call=calls[index];
-    call.resolve({geometry:{coordinates:call.body.coordinates},properties:{
+    call.resolve([{geometry:{coordinates:call.body.coordinates},properties:{
       segments:[{steps:[]}],summary:{distance:1000,duration:120},
-    }});
+    }}]);
   };
   return {...h,calls,fits,release};
 }
 
-for(const gpsPending of [false,true]) test(`actual request lifecycle coalesces taps and allows later refresh (GPS pending: ${gpsPending})`,async()=>{
+for(const gpsPending of [false,true]) test(`actual request lifecycle coalesces taps and caches later identical plan (GPS pending: ${gpsPending})`,async()=>{
   const h=routingHarness(),c=h.context;
   let first;
   if(gpsPending) {
@@ -139,8 +144,8 @@ for(const gpsPending of [false,true]) test(`actual request lifecycle coalesces t
   assert.equal(h.queued.length,0,'no stale plan left to steal map view');
   assert.equal(h.fits.length,1);
   const refreshed=c.planRoute();
-  assert.equal(h.calls.length,2);
-  h.release(1);await refreshed;
+  assert.equal(h.calls.length,1,'identical replan uses cache');
+  await refreshed;
   assert.equal(h.fits.length,2,'later explicit refresh still fits route');
 });
 
@@ -210,4 +215,48 @@ test('phone route padding stays within map height and leaves the overlay gap usa
     assert.ok(844-top[1]-bottom[1]>=(cardTop-overlayBottom)*0.67);
     assert.equal(captured.options.maxZoom,16);
   }
+});
+
+test('changing active ORS credentials requests again without exposing credentials in cache keys',async()=>{
+  const h=routingHarness(),c=h.context;
+  let active='fake-builtin-credential';
+  c.getKey=()=>active;
+  c.origin=[34.05,-118.24];
+  const first=c.planRoute();h.release(0);await first;
+  await c.planRoute();assert.equal(h.calls.length,1);
+  for(const next of ['fake-override-one','fake-override-two','fake-builtin-credential']) {
+    active=next;
+    const plan=c.planRoute();
+    assert.equal(h.calls.length,c.routeCache.size+1,'changed key must bypass previous cached route');
+    h.release(h.calls.length-1);await plan;
+    await c.planRoute();assert.equal(h.calls.length,c.routeCache.size,'unchanged key reuses cache');
+  }
+  assert.equal(h.calls.length,4);
+  for(const key of c.routeCache.keys()) {
+    assert.match(key,/credential-\d+/);
+    assert.ok(!key.includes('fake-'),'cache keys must not contain credentials');
+  }
+});
+
+test('automatic reroute bypasses cache even inside the same origin grid cell',async()=>{
+  const h=routingHarness(),c=h.context;
+  c.origin=[34.05,-118.24];
+  const first=c.planRoute();h.release(0);await first;
+  c.current={coords:[34.0501,-118.2401],isDemo:false};
+  assert.equal(routeCacheKey(c.origin,c.destination,c.vehicle),routeCacheKey(c.current.coords,c.destination,c.vehicle));
+  const reroute=c.planRoute(true);
+  assert.equal(h.calls.length,2,'automatic reroute must make a fresh request');
+  h.release(1);await reroute;
+});
+test('all unsafe alternatives remain inspectable, cache rejection and cap focused retry',async()=>{
+  const h=routingHarness(),c=h.context;
+  c.origin=[34.05,-118.24];
+  c.validateRouteSafety=()=>({safe:false,blocking:[{point:[34.055,-118.24],restriction:{kind:'height',value:3.6576}}],warnings:[],turnaroundWarnings:[]});
+  const first=c.planRoute();h.release(0);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.calls.length,2);h.release(1);await first;
+  assert.equal(c.route,null);assert.equal(c.recommendedRoute,-1);
+  assert.match(h.$('route-options').children[0].textContent,/不推荐/);
+  assert.equal(h.$('stop-nav').hidden,true);
+  await c.planRoute();assert.equal(h.calls.length,2,'cached unsafe plan must not retry');
 });

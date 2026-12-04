@@ -5,7 +5,7 @@ import { ROOT, CheckError, Skip, ensure, reasonOf, baseServer, launchBrowser, sc
 import { titles, budgets, makeChecks } from './checks.mjs';
 
 export function parseArgs(args) {
-  const o = { target: 'local', liveGeocode: false, strict: false, only: [1, 2, 3, 4, 5, 6, 7], json: 'test-results/acceptance-report.json' };
+  const o = { target: 'local', liveGeocode: false, strict: false, only: [1, 2, 3, 4, 5, 6, 7, 8, 9], json: 'test-results/acceptance-report.json' };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--help' || a === '-h') { o.help = true; continue; }
@@ -17,7 +17,7 @@ export function parseArgs(args) {
     if (a === '--url') o.url = v;
     if (a === '--json') o.json = v;
     if (a === '--only') {
-      ensure(/^[1-7](,[1-7])*$/.test(v), '--only 只接受 1 到 7 的逗号列表');
+      ensure(/^[1-9](,[1-9])*$/.test(v), '--only 只接受 1 到 9 的逗号列表');
       o.only = [...new Set(v.split(',').map(Number))];
     }
   }
@@ -46,7 +46,7 @@ export async function main(args = process.argv.slice(2)) {
     try { server = await baseServer(options); browser = await launchBrowser(); }
     catch (e) { startupError = reasonOf(e); }
     console.log('合格清单｜编号｜检查｜结果');
-    for (let n = 1; n <= 7; n++) {
+    for (let n = 1; n <= 9; n++) {
       const row = { id: n, title: titles[n - 1], status: 'skip', reason: '未在 --only 中选择', addresses: [], redPixels: [] };
       if (options.only.includes(n)) {
         const started = Date.now(), contexts = new Set(), controller = new AbortController();

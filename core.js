@@ -36,6 +36,7 @@ export const OVERPASS_ENDPOINTS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 
+export const DEFAULT_TRUCK_WEIGHT_T = 80000 * 0.00045359237;
 export const DEFAULT_TRUCK_HEIGHT_M = 4.1148; // 13 feet 6 inches (13.5 ft)
 export const truckHeight = (v = {}) => Number.isFinite(v.height) && v.height > 0 ? v.height : DEFAULT_TRUCK_HEIGHT_M;
 export const HEIGHT_MARGIN_M = 0.08; // ~3 inches safety clearance margin
@@ -152,7 +153,7 @@ export function parseLimit(raw, kind) {
   if (!Number.isFinite(v) || v <= 0) return null;
   if (kind === 'weight') {
     if (/^\d+(\.\d+)?\s*(lbs?|pounds?)$/.test(s)) return v * 0.00045359237;
-    if (/^\d+(\.\d+)?\s*(st|short_tons?|us\s*tons?|tons?)$/.test(s)) return v * 0.90718474;
+    if (/^\d+(\.\d+)?\s*(st|short[ _]tons?|us\s*tons?|tons?)$/.test(s)) return v * 0.90718474;
     if (/^\d+(\.\d+)?\s*kg$/.test(s)) return v / 1000;
     if (/^\d+(\.\d+)?\s*(t|tonnes?)?$/.test(s)) return v;
   } else {
@@ -352,7 +353,7 @@ export function vehicleFromForm(v = {}) {
     return n * (u === 'm' ? 1 : 0.3048);
   };
   return {
-    weight: toTonnes(v.weight, v.weightUnit),
+    weight: toTonnes(v.weight, v.weightUnit) || DEFAULT_TRUCK_WEIGHT_T,
     height: toMeters(v.height, v.heightUnit) || DEFAULT_TRUCK_HEIGHT_M,
     length: toMeters(v.length, v.lengthUnit),
     width: toMeters(v.width, v.widthUnit),
@@ -460,6 +461,7 @@ export function relevant(r, v = {}) {
   if (r.kind === 'ban' || r.key === 'maxweightrating' || r.value == null) return true;
   if (r.kind === 'axle') return !v.axle || v.axle > r.value;
   if (r.kind === 'height') return (truckHeight(v) + HEIGHT_MARGIN_M) > r.value;
+  if (r.kind === 'weight') return (v.weight > 0 ? v.weight : DEFAULT_TRUCK_WEIGHT_T) > r.value;
   if (r.kind === 'width') return !v.width || v.width >= r.value;
   return !v[r.kind] || v[r.kind] > r.value;
 }
@@ -519,7 +521,7 @@ export function label(r) {
   }
   let unit;
   if (r.kind === 'weight' || r.kind === 'axle') {
-    unit = formatWeightLbs(r.value, r.raw);
+    unit = formatWeightDual(r.value, r.raw);
   } else {
     unit = formatHeightImperial(r.value, r.raw);
   }
@@ -1217,7 +1219,7 @@ function featureDistanceToSegment(coords, segment) {
 
 // Build ORS driving-hgv request with prioritized corridor avoidance (respecting ORS 20 km avoid_polygons extent).
 export function buildRoutePlan(origin, destination, vehicle = {}, features = [], focusPoint = null) {
-  const restrictionsObj = { height: truckHeight(vehicle) + HEIGHT_MARGIN_M };
+  const restrictionsObj = { height: truckHeight(vehicle) + HEIGHT_MARGIN_M, weight: vehicle.weight || DEFAULT_TRUCK_WEIGHT_T };
   for (const k of ['weight', 'length', 'width']) {
     if (vehicle[k] > 0) restrictionsObj[k] = vehicle[k];
   }
@@ -1306,6 +1308,7 @@ export function buildRoutePlan(origin, destination, vehicle = {}, features = [],
   return {
     body: {
       coordinates: [origin.slice().reverse(), destination.slice().reverse()],
+      alternative_routes: { target_count: 3, weight_factor: 1.6, share_factor: 0.6 },
       instructions: true,
       language: 'en',
       units: 'm',
@@ -1630,6 +1633,7 @@ export function routeHeightReminders(routeCoords, features = [], vehicle = {}, l
 // Uses segment-to-segment polyline geometry so traveling along the middle of a long restriction way is always caught,
 // while distinguishing same-road travel from grade-separated/oblique 2D crossings and applying layer context per-segment only.
 export function validateRouteSafety(routeCoords, steps = [], vehicle = {}, features = [], routeContext = null) {
+  vehicle = {...vehicle, weight: vehicle.weight || DEFAULT_TRUCK_WEIGHT_T};
   const blocking = [];
   const warnings = [];
   const turnaroundWarnings = [];
@@ -2488,4 +2492,72 @@ export function restrictionOverlayStyle(restrictions = [], vehicle = {}, overrid
     smoothFactor: 0, lineCap: 'butt',
     ...(overrideType === 'can' || restrictions.some(r => r.kind === 'ban' && r.conditional) ? { dashArray: '5 6' } : {}),
   };
+}
+
+
+// Metric tonnes are canonical; source pounds are retained for exact display.
+export function formatWeightDual(tonnes, raw = '') {
+  return `${Number(tonnes.toFixed(6))} t / ${formatWeightLbs(tonnes, raw)}`;
+}
+export function restrictionValueText(r) {
+  if (r.kind === 'ban') return '禁止卡车';
+  if (!(r.value > 0)) return null;
+  const name = {height:'限高',length:'限长',width:'限宽',weight:'限重',axle:'轴重'}[r.kind];
+  return name ? `${name} ${['weight','axle'].includes(r.kind) ? formatWeightDual(r.value,r.raw) : formatHeightBadge(r.value,r.raw).imperial}` : null;
+}
+// Candidates arrive nearest-first; boxes include a small gutter and must fit entirely.
+export function placeRestrictionLabels(candidates, width, height, limit = 30) {
+  const placed = [];
+  for (const c of candidates) {
+    const b = {left:c.x-c.width/2-2,right:c.x+c.width/2+2,top:c.y-c.height/2-2,bottom:c.y+c.height/2+2};
+    if(b.left<0 || b.top<0 || b.right>width || b.bottom>height) continue;
+    if(placed.some(p => b.left<p.box.right && b.right>p.box.left && b.top<p.box.bottom && b.bottom>p.box.top)) continue;
+    placed.push({...c,box:b});
+    if(placed.length>=Math.min(30,limit)) break;
+  }
+  return placed;
+}
+export function dedupeRouteAlternatives(features = []) {
+  const unique=[];
+  for(const f of features) {
+    const coords=f?.geometry?.coordinates;
+    if(!Array.isArray(coords) || coords.length<2 || !coords.every(p=>p.length>=2 && p.slice(0,2).every(Number.isFinite))) continue;
+    const ll=coords.map(p=>[p[1],p[0]]), length=polylineLength(ll);
+    const samples=[];
+    // Uniform distance samples keep long-trip dedupe bounded and independent of vertex density.
+    const count=Math.min(200,Math.max(2,Math.ceil(length/25)));
+    let travelled=0, next=0;
+    for(let i=1;i<ll.length && next<count;i++) {
+      const segment=distance(ll[i-1],ll[i]);
+      if(!segment) continue;
+      while(next<count && length*next/(count-1)<=travelled+segment+1e-6) {
+        const t=Math.max(0,Math.min(1,(length*next/(count-1)-travelled)/segment));
+        samples.push([ll[i-1][0]+(ll[i][0]-ll[i-1][0])*t,ll[i-1][1]+(ll[i][1]-ll[i-1][1])*t]); next++;
+      }
+      travelled+=segment;
+    }
+    if(!samples.length) samples.push(ll[0]);
+    if(unique.some(u=>Math.abs(length-u.length)<=Math.max(length,u.length)*0.01 && samples.filter(p=>nearLine(p,u.ll).distance<=10).length>=samples.length*0.9)) continue;
+    unique.push({feature:f,ll,length});
+  }
+  return unique.map(u=>u.feature).slice(0,3);
+}
+export function routeCardSummary(feature, safety, index, recommended = false) {
+  const s=feature.properties?.summary || {};
+  const minutes=Math.max(1,Math.round((s.duration || 0)/60));
+  const time=minutes>=60 ? `${Math.floor(minutes/60)} 小时 ${minutes%60} 分钟` : `${minutes} 分钟`;
+  const reason=safety.safe ? '沿途无已知限行' : `不推荐 · ${[...new Set(safety.blocking.map(b=>`经过${restrictionValueText(b.restriction) || label(b.restriction)}`))].join('；')}`;
+  return `路线 ${String.fromCharCode(65+index)} · ${((s.distance || 0)/1609.344).toFixed(1)} mi · ${time} · ${reason}${recommended && safety.safe ? ' · 推荐路线' : ''}`;
+}
+export function createRouteCredentialIdentity() {
+  let previous, generation = 0;
+  // Session-local opaque identity: never put credentials or a reversible encoding
+  // in route cache keys. Switching back also gets a fresh identity.
+  return activeKey => {
+    if (!generation || activeKey !== previous) { previous = activeKey; generation++; }
+    return `credential-${generation}`;
+  };
+}
+export function routeCacheKey(origin, destination, vehicle, credentialIdentity = '') {
+  return JSON.stringify([origin.map(v=>Math.round(v*1000)),destination,vehicle,credentialIdentity]);
 }

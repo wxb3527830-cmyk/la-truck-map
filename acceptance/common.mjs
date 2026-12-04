@@ -155,6 +155,7 @@ export async function createSession(browser, base, opts = {}) {
       }
       if (state.mode === 'hold') { await gate; return route.abort().catch(() => {}); }
       if (state.mode === '500') return route.fulfill({ status: 500, json: { error: { message: '验收模拟服务失败' } } });
+      if (opts.directions) return opts.directions(route, req.postDataJSON(), state);
       return route.fulfill({ json: mockRoute(req.postDataJSON()) });
     }
     if (u.origin === origin) {
@@ -162,7 +163,7 @@ export async function createSession(browser, base, opts = {}) {
       if (opts.realSnapshot && /\/data\/(osm-snapshot|truck-ok-roads)\.json$/.test(u.pathname)) {
         return route.fulfill({ contentType: 'application/json', body: await readFile(path.join(ROOT, 'data', path.basename(u.pathname))) });
       }
-      if (u.pathname.endsWith('/data/osm-snapshot.json')) return route.fulfill({ json: snapshot(opts.clearance, opts.overlay) });
+      if (u.pathname.endsWith('/data/osm-snapshot.json')) return route.fulfill({ json: opts.snapshot || snapshot(opts.clearance, opts.overlay) });
       return route.continue();
     }
     return route.abort();

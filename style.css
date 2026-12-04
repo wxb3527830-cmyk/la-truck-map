@@ -719,3 +719,14 @@ aside#tools-menu { position:absolute; top:var(--search-top); left:var(--edge-lef
 /* Full resolved address must remain readable on narrow screens. */
 .route-heading { align-items:flex-start; }
 #destination { display:block; min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.45; text-overflow:clip; }
+
+/* Batch 1: overlays and route options never resize the map/search chrome. */
+#map-disclaimer { position:absolute; z-index:1090; left:4px; bottom:calc(43px + env(safe-area-inset-bottom)); max-width:calc(100% - 8px); pointer-events:none; white-space:nowrap; font:10px/14px Arial,sans-serif; color:#334155; background:#fffffff0; padding:1px 3px; }
+.restriction-label, .restriction-label.h-pill { display:block; box-sizing:border-box; width:100%; height:26px; margin:0; padding:4px 6px; border:1px solid; border-radius:5px; background:#fff; box-shadow:0 1px 2px #0002; white-space:nowrap; text-align:center; font:600 12px/16px Arial,sans-serif; }
+#route-options { display:flex; flex-direction:column; gap:6px; }
+#route-options:empty { display:none; }
+.route-option { width:100%; flex:none; min-height:44px; padding:8px; text-align:left; font-size:12px; line-height:18px; border:1px solid #cbd5e1; background:#fff; color:#334155; }
+.route-option[aria-pressed="true"] { border:2px solid #2563eb; background:#eff6ff; padding:7px; }
+.route-option.unsafe { color:#dc2626; background:#fff7f7; }
+.route-card:has(#route-options:not(:empty)) { height:38vh; max-height:38vh; }
+@media(max-height:480px) { .route-card:has(#route-options:not(:empty)) { height:36vh; max-height:36vh; } }
