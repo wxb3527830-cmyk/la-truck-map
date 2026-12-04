@@ -1,0 +1,249 @@
+{
+  "photon": {
+    "photon:4200 e washington blvd, commerce, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 1351678604,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "East Washington Boulevard",
+            "city": "Commerce",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90023",
+            "countrycode": "US",
+            "extent": [
+              -118.192903,
+              34.0114938,
+              -118.192527,
+              34.0113804
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.192715,
+              34.0114371
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 398210774,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "East Washington Boulevard",
+            "city": "Commerce",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90040",
+            "countrycode": "US",
+            "extent": [
+              -118.1765648,
+              34.0059908,
+              -118.1760651,
+              34.0058222
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.1763149,
+              34.0059065
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 11186879122,
+            "osm_key": "highway",
+            "osm_value": "bus_stop",
+            "type": "house",
+            "name": "Washington Boulevard & Commerce Way (Eastbound)",
+            "street": "East Washington Boulevard",
+            "city": "Commerce",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90040",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.1557497,
+              33.9988199
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 11186879121,
+            "osm_key": "highway",
+            "osm_value": "bus_stop",
+            "type": "house",
+            "name": "Washington Boulevard & Commerce Way (Westbound)",
+            "street": "East Washington Boulevard",
+            "city": "Commerce",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90040",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.1556287,
+              33.9990408
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:4200 e washington blvd, commerce, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "4200 E Washington Blvd, Commerce, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "4200",
+            "street": "e washington blvd",
+            "city": "commerce",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396376909
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.142367,
+              33.997898
+            ]
+          },
+          "properties": {
+            "id": "85923667",
+            "gid": "whosonfirst:locality:85923667",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923667",
+            "name": "Commerce",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 10.714,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Commerce",
+            "locality_gid": "whosonfirst:locality:85923667",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Commerce, CA, USA"
+          },
+          "bbox": [
+            -118.193474,
+            33.970934,
+            -118.121307,
+            34.01963
+          ]
+        }
+      ],
+      "bbox": [
+        -118.193474,
+        33.970934,
+        -118.121307,
+        34.01963
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:4200 e washington blvd, commerce, ca": [
+      {
+        "place_id": 414035297,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 398210756,
+        "lat": "34.0087930",
+        "lon": "-118.1850690",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "4200, East Washington Boulevard, Commerce, Los Angeles County, California, 90023, United States",
+        "address": {
+          "house_number": "4200",
+          "road": "East Washington Boulevard",
+          "town": "Commerce",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90023",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0087430",
+          "34.0088430",
+          "-118.1851190",
+          "-118.1850190"
+        ]
+      }
+    ]
+  }
+}

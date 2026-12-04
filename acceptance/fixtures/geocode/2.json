@@ -1,0 +1,640 @@
+{
+  "photon": {
+    "photon:13052 jurupa ave, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 42073032,
+            "osm_key": "amenity",
+            "osm_value": "school",
+            "type": "house",
+            "housenumber": "10551",
+            "name": "Jurupa Valley High School",
+            "street": "Bellegrave Avenue",
+            "locality": "Mira Loma",
+            "city": "Jurupa Valley",
+            "county": "Riverside",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91752",
+            "countrycode": "US",
+            "extent": [
+              -117.5243489,
+              34.0040981,
+              -117.5196673,
+              33.9996556
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5220143,
+              34.0025686
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 1466508493,
+            "osm_key": "amenity",
+            "osm_value": "restaurant",
+            "type": "house",
+            "housenumber": "5164",
+            "name": "Jurupa's Cafe",
+            "street": "Etiwanda Avenue",
+            "locality": "Mira Loma",
+            "city": "Jurupa Valley",
+            "county": "Riverside",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "91752",
+            "countrycode": "US",
+            "extent": [
+              -117.5232068,
+              33.9934373,
+              -117.5229397,
+              33.9933321
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5230728,
+              33.993384
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 736251551,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "Jurupa Avenue",
+            "city": "Fontana",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "92337",
+            "countrycode": "US",
+            "extent": [
+              -117.518031,
+              34.0480589,
+              -117.5159122,
+              34.0476366
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5169987,
+              34.0479807
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 736251554,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "Jurupa Avenue",
+            "city": "Fontana",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "92335",
+            "countrycode": "US",
+            "extent": [
+              -117.524252,
+              34.0472399,
+              -117.5188821,
+              34.0468185
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5215508,
+              34.0469067
+            ]
+          }
+        }
+      ]
+    },
+    "photon:13052 jurupa ave": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 42073032,
+            "osm_key": "amenity",
+            "osm_value": "school",
+            "type": "house",
+            "housenumber": "10551",
+            "name": "Jurupa Valley High School",
+            "street": "Bellegrave Avenue",
+            "locality": "Mira Loma",
+            "city": "Jurupa Valley",
+            "county": "Riverside",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91752",
+            "countrycode": "US",
+            "extent": [
+              -117.5243489,
+              34.0040981,
+              -117.5196673,
+              33.9996556
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5220143,
+              34.0025686
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 1466508493,
+            "osm_key": "amenity",
+            "osm_value": "restaurant",
+            "type": "house",
+            "housenumber": "5164",
+            "name": "Jurupa's Cafe",
+            "street": "Etiwanda Avenue",
+            "locality": "Mira Loma",
+            "city": "Jurupa Valley",
+            "county": "Riverside",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "91752",
+            "countrycode": "US",
+            "extent": [
+              -117.5232068,
+              33.9934373,
+              -117.5229397,
+              33.9933321
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5230728,
+              33.993384
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 736251551,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "Jurupa Avenue",
+            "city": "Fontana",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "92337",
+            "countrycode": "US",
+            "extent": [
+              -117.518031,
+              34.0480589,
+              -117.5159122,
+              34.0476366
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5169987,
+              34.0479807
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 736251554,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "Jurupa Avenue",
+            "city": "Fontana",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "92335",
+            "countrycode": "US",
+            "extent": [
+              -117.524252,
+              34.0472399,
+              -117.5188821,
+              34.0468185
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5215508,
+              34.0469067
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:13052 jurupa ave": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "13052 Jurupa Ave",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "13052",
+            "street": "jurupa ave"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396317222
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.521354,
+              34.047769
+            ]
+          },
+          "properties": {
+            "id": "way/40125768",
+            "gid": "openstreetmap:address:way/40125768",
+            "layer": "address",
+            "source": "openstreetmap",
+            "source_id": "way/40125768",
+            "name": "13052 Jurupa Ave",
+            "housenumber": "13052",
+            "street": "Jurupa Ave",
+            "postalcode": "92337",
+            "confidence": 1,
+            "match_type": "exact",
+            "distance": 66.285,
+            "accuracy": "point",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "San Bernardino County",
+            "county_gid": "whosonfirst:county:102085395",
+            "county_a": "SA",
+            "locality": "Fontana",
+            "locality_gid": "whosonfirst:locality:85923901",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "13052 Jurupa Ave, Fontana, CA, USA"
+          }
+        }
+      ],
+      "bbox": [
+        -117.521354,
+        34.047769,
+        -117.521354,
+        34.047769
+      ]
+    },
+    "pelias:13052 jurupa ave, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "13052 Jurupa Ave, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "13052",
+            "street": "jurupa ave",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396317281
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.521354,
+              34.047769
+            ]
+          },
+          "properties": {
+            "id": "way/40125768",
+            "gid": "openstreetmap:address:way/40125768",
+            "layer": "address",
+            "source": "openstreetmap",
+            "source_id": "way/40125768",
+            "name": "13052 Jurupa Ave",
+            "housenumber": "13052",
+            "street": "Jurupa Ave",
+            "postalcode": "92337",
+            "confidence": 1,
+            "match_type": "exact",
+            "distance": 66.285,
+            "accuracy": "point",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "San Bernardino County",
+            "county_gid": "whosonfirst:county:102085395",
+            "county_a": "SA",
+            "locality": "Fontana",
+            "locality_gid": "whosonfirst:locality:85923901",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "13052 Jurupa Ave, Fontana, CA, USA"
+          }
+        }
+      ],
+      "bbox": [
+        -117.521354,
+        34.047769,
+        -117.521354,
+        34.047769
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:13052 jurupa ave": [
+      {
+        "place_id": 317377492,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 474790493,
+        "lat": "33.9623043",
+        "lon": "-117.4231235",
+        "category": "highway",
+        "type": "secondary",
+        "place_rank": 26,
+        "importance": 0.05339968337529561,
+        "addresstype": "secondary",
+        "name": "Jurupa Avenue",
+        "display_name": "Jurupa Avenue, Grand, Riverside, Riverside County, California, 92504, United States",
+        "address": {
+          "road": "Jurupa Avenue",
+          "neighbourhood": "Grand",
+          "city": "Riverside",
+          "county": "Riverside County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92504",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9620332",
+          "33.9625893",
+          "-117.4276550",
+          "-117.4185913"
+        ]
+      },
+      {
+        "place_id": 315523731,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 474788523,
+        "lat": "33.9629097",
+        "lon": "-117.4329460",
+        "category": "highway",
+        "type": "primary",
+        "place_rank": 26,
+        "importance": 0.05339968337529561,
+        "addresstype": "primary",
+        "name": "Jurupa Avenue",
+        "display_name": "Jurupa Avenue, Riverside, Riverside County, California, 92504, United States",
+        "address": {
+          "road": "Jurupa Avenue",
+          "city": "Riverside",
+          "county": "Riverside County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92504",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9627855",
+          "33.9629810",
+          "-117.4349405",
+          "-117.4309515"
+        ]
+      },
+      {
+        "place_id": 316493624,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 474687251,
+        "lat": "33.9609741",
+        "lon": "-117.3858813",
+        "category": "highway",
+        "type": "secondary",
+        "place_rank": 26,
+        "importance": 0.05339968337529561,
+        "addresstype": "secondary",
+        "name": "Jurupa Avenue",
+        "display_name": "Jurupa Avenue, Magnolia Center, Riverside, Riverside County, California, 92506, United States",
+        "address": {
+          "road": "Jurupa Avenue",
+          "neighbourhood": "Magnolia Center",
+          "city": "Riverside",
+          "county": "Riverside County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92506",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9609672",
+          "33.9611995",
+          "-117.3871151",
+          "-117.3846870"
+        ]
+      },
+      {
+        "place_id": 318062773,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 1451551531,
+        "lat": "33.9627125",
+        "lon": "-117.4289824",
+        "category": "highway",
+        "type": "primary",
+        "place_rank": 26,
+        "importance": 0.05339968337529561,
+        "addresstype": "primary",
+        "name": "Jurupa Avenue",
+        "display_name": "Jurupa Avenue, Grand, Riverside, Riverside County, California, 92504, United States",
+        "address": {
+          "road": "Jurupa Avenue",
+          "neighbourhood": "Grand",
+          "city": "Riverside",
+          "county": "Riverside County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92504",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9625893",
+          "33.9627933",
+          "-117.4303186",
+          "-117.4276550"
+        ]
+      },
+      {
+        "place_id": 314502751,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 1423517059,
+        "lat": "33.9580192",
+        "lon": "-117.4737214",
+        "category": "highway",
+        "type": "secondary",
+        "place_rank": 26,
+        "importance": 0.05339968337529561,
+        "addresstype": "secondary",
+        "name": "Jurupa Avenue",
+        "display_name": "Jurupa Avenue, Arlanza, Riverside, Riverside County, California, 92505, United States",
+        "address": {
+          "road": "Jurupa Avenue",
+          "neighbourhood": "Arlanza",
+          "city": "Riverside",
+          "county": "Riverside County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92505",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9579852",
+          "33.9581245",
+          "-117.4746074",
+          "-117.4728408"
+        ]
+      }
+    ],
+    "nominatim:13052 jurupa ave, ca": [
+      {
+        "place_id": 385434281,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 736251554,
+        "lat": "34.0469534",
+        "lon": "-117.5201883",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "13052, Jurupa Avenue, Fontana, San Bernardino County, California, 92337, United States",
+        "address": {
+          "house_number": "13052",
+          "road": "Jurupa Avenue",
+          "city": "Fontana",
+          "county": "San Bernardino County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92337",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0469034",
+          "34.0470034",
+          "-117.5202383",
+          "-117.5201383"
+        ]
+      }
+    ]
+  }
+}

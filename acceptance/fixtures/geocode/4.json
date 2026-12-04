@@ -1,0 +1,429 @@
+{
+  "photon": {
+    "photon:555 w 5th st, los angeles, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 5338488950,
+            "osm_key": "amenity",
+            "osm_value": "cafe",
+            "type": "house",
+            "housenumber": "555",
+            "name": "Starbucks",
+            "street": "West 5th Street",
+            "locality": "Jewelry District",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90013",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2535756,
+              34.050161
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 13563555484,
+            "osm_key": "office",
+            "osm_value": "coworking",
+            "type": "house",
+            "housenumber": "555",
+            "name": "WeWork",
+            "street": "West 5th Street",
+            "locality": "Jewelry District",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90013",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2533627,
+              34.0500566
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 13563555486,
+            "osm_key": "office",
+            "osm_value": "consulting",
+            "type": "house",
+            "housenumber": "555",
+            "name": "Deloitte",
+            "street": "West 5th Street",
+            "locality": "Jewelry District",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90013",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2533141,
+              34.0500274
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 13563555485,
+            "osm_key": "office",
+            "osm_value": "company",
+            "type": "house",
+            "housenumber": "555",
+            "name": "Trip.com",
+            "street": "West 5th Street",
+            "locality": "Jewelry District",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90013",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2534063,
+              34.0500816
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:555 w 5th st, los angeles, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "555 W 5th St, Los Angeles, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "555",
+            "street": "w 5th st",
+            "city": "los angeles",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396325467
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.25703,
+              34.05513
+            ]
+          },
+          "properties": {
+            "id": "85923517",
+            "gid": "whosonfirst:locality:85923517",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923517",
+            "name": "Los Angeles",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 1.671,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Los Angeles",
+            "locality_gid": "whosonfirst:locality:85923517",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Los Angeles, CA, USA"
+          },
+          "bbox": [
+            -118.668188,
+            33.703651,
+            -118.15537,
+            34.337311
+          ]
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.189475,
+              34.344417
+            ]
+          },
+          "properties": {
+            "id": "102086957",
+            "gid": "whosonfirst:county:102086957",
+            "layer": "county",
+            "source": "whosonfirst",
+            "source_id": "102086957",
+            "name": "Los Angeles County",
+            "confidence": 0.4,
+            "match_type": "fallback",
+            "distance": 33.103,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Los Angeles County, CA, USA"
+          },
+          "bbox": [
+            -118.951721,
+            32.75004,
+            -117.646374,
+            34.823302
+          ]
+        }
+      ],
+      "bbox": [
+        -118.951721,
+        32.75004,
+        -117.646374,
+        34.823302
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:555 w 5th st, los angeles, ca": [
+      {
+        "place_id": 320198833,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 13563555485,
+        "lat": "34.0500816",
+        "lon": "-118.2534063",
+        "category": "office",
+        "type": "company",
+        "place_rank": 30,
+        "importance": 0.00008738155184248139,
+        "addresstype": "office",
+        "name": "Trip.com",
+        "display_name": "Trip.com, 555, West 5th Street, Jewelry District, Historic Core, Downtown, Los Angeles, Los Angeles County, California, 90013, United States",
+        "address": {
+          "office": "Trip.com",
+          "house_number": "555",
+          "road": "West 5th Street",
+          "neighbourhood": "Jewelry District",
+          "quarter": "Historic Core",
+          "suburb": "Downtown",
+          "city": "Los Angeles",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90013",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0500316",
+          "34.0501316",
+          "-118.2534563",
+          "-118.2533563"
+        ]
+      },
+      {
+        "place_id": 413715408,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 13430415,
+        "lat": "33.7395849",
+        "lon": "-118.2891052",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "555, West 5th Street, San Pedro Arts and Cultural District, San Pedro, Los Angeles, Los Angeles County, California, 90731, United States",
+        "address": {
+          "house_number": "555",
+          "road": "West 5th Street",
+          "quarter": "San Pedro Arts and Cultural District",
+          "suburb": "San Pedro",
+          "city": "Los Angeles",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90731",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.7395349",
+          "33.7396349",
+          "-118.2891552",
+          "-118.2890552"
+        ]
+      },
+      {
+        "place_id": 413670436,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 13430452,
+        "lat": "34.1117457",
+        "lon": "-117.8166305",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "555, West 5th Street, San Dimas, Los Angeles County, California, 91773, United States",
+        "address": {
+          "house_number": "555",
+          "road": "West 5th Street",
+          "town": "San Dimas",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "91773",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.1116957",
+          "34.1117957",
+          "-117.8166805",
+          "-117.8165805"
+        ]
+      },
+      {
+        "place_id": 413790376,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 1082822907,
+        "lat": "33.7730010",
+        "lon": "-118.1990087",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "555, West 5th Street, Long Beach, Los Angeles County, California, 90802, United States",
+        "address": {
+          "house_number": "555",
+          "road": "West 5th Street",
+          "city": "Long Beach",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90802",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.7729510",
+          "33.7730510",
+          "-118.1990587",
+          "-118.1989587"
+        ]
+      },
+      {
+        "place_id": 320095738,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 13563555486,
+        "lat": "34.0500274",
+        "lon": "-118.2533141",
+        "category": "office",
+        "type": "consulting",
+        "place_rank": 30,
+        "importance": 0.00008738155184248139,
+        "addresstype": "office",
+        "name": "Deloitte",
+        "display_name": "Deloitte, 555, West 5th Street, Jewelry District, Historic Core, Downtown, Los Angeles, Los Angeles County, California, 90013, United States",
+        "address": {
+          "office": "Deloitte",
+          "house_number": "555",
+          "road": "West 5th Street",
+          "neighbourhood": "Jewelry District",
+          "quarter": "Historic Core",
+          "suburb": "Downtown",
+          "city": "Los Angeles",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90013",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0499774",
+          "34.0500774",
+          "-118.2533641",
+          "-118.2532641"
+        ]
+      }
+    ]
+  }
+}

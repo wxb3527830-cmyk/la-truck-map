@@ -1,0 +1,540 @@
+{
+  "photon": {
+    "photon:1200 n spring st, los angeles, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 40187723,
+            "osm_key": "leisure",
+            "osm_value": "park",
+            "type": "other",
+            "housenumber": "1245",
+            "name": "Los Angeles State Historic Park",
+            "street": "North Spring Street",
+            "district": "Chinatown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90012",
+            "countrycode": "US",
+            "extent": [
+              -118.2353463,
+              34.0719349,
+              -118.2262057,
+              34.0650549
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2315441,
+              34.0684769
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "R",
+            "osm_id": 6333145,
+            "osm_key": "amenity",
+            "osm_value": "townhall",
+            "type": "house",
+            "housenumber": "200",
+            "name": "Los Angeles City Hall",
+            "street": "North Spring Street",
+            "locality": "Civic Center",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90012",
+            "countrycode": "US",
+            "extent": [
+              -118.24353,
+              34.0543713,
+              -118.2420052,
+              34.0530141
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2429212,
+              34.0536961
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 425993529,
+            "osm_key": "amenity",
+            "osm_value": "courthouse",
+            "type": "house",
+            "housenumber": "312",
+            "name": "Spring Street Courthouse",
+            "street": "North Spring Street",
+            "locality": "Civic Center",
+            "district": "Chinatown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90012",
+            "countrycode": "US",
+            "extent": [
+              -118.2421409,
+              34.0555946,
+              -118.2408961,
+              34.0544717
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2415185,
+              34.0550309
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "R",
+            "osm_id": 207359,
+            "osm_key": "place",
+            "osm_value": "city",
+            "type": "city",
+            "name": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "countrycode": "US",
+            "extra": {
+              "admin_level": "8"
+            },
+            "extent": [
+              -118.6681798,
+              34.337306,
+              -118.1552983,
+              33.659541
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2427676,
+              34.0536923
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 173105830,
+            "osm_key": "amenity",
+            "osm_value": "school",
+            "type": "house",
+            "housenumber": "1200",
+            "name": "Edward R. Roybal Learning Center",
+            "street": "Colton Street",
+            "locality": "Bunker Hill",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90026",
+            "countrycode": "US",
+            "extent": [
+              -118.2565748,
+              34.0645592,
+              -118.2517827,
+              34.0594583
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2534182,
+              34.0620303
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 356677928,
+            "osm_key": "leisure",
+            "osm_value": "park",
+            "type": "other",
+            "name": "Spring Street Park",
+            "locality": "Historic Core",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "countrycode": "US",
+            "extent": [
+              -118.2492529,
+              34.048264,
+              -118.2482473,
+              34.0474996
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2486566,
+              34.0479163
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 425648349,
+            "osm_key": "amenity",
+            "osm_value": "cinema",
+            "type": "house",
+            "housenumber": "1200",
+            "name": "Echo Park Film Center",
+            "street": "Alvarado Street",
+            "locality": "Angeleno Heights",
+            "district": "Echo Park",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90026",
+            "countrycode": "US",
+            "extent": [
+              -118.2630101,
+              34.0783709,
+              -118.2626855,
+              34.0780781
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2628524,
+              34.0782111
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 405178825,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "North Spring Street",
+            "locality": "Civic Center",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90012",
+            "countrycode": "US",
+            "extent": [
+              -118.2433982,
+              34.0548897,
+              -118.24264,
+              34.0541022
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2430185,
+              34.0544956
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 161708070,
+            "osm_key": "highway",
+            "osm_value": "tertiary",
+            "type": "street",
+            "name": "North Spring Street",
+            "locality": "New Chinatown",
+            "district": "Chinatown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90086",
+            "countrycode": "US",
+            "extent": [
+              -118.236944,
+              34.0631298,
+              -118.2363297,
+              34.0618664
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2366355,
+              34.0624974
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 161708015,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "North Spring Street",
+            "locality": "Dogtown",
+            "district": "Chinatown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90086",
+            "countrycode": "US",
+            "extent": [
+              -118.2342518,
+              34.0665496,
+              -118.2328045,
+              34.0656717
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2335059,
+              34.0660749
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:1200 n spring st, los angeles, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "1200 N Spring St, Los Angeles, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "1200",
+            "street": "n spring st",
+            "city": "los angeles",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396340566
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.25703,
+              34.05513
+            ]
+          },
+          "properties": {
+            "id": "85923517",
+            "gid": "whosonfirst:locality:85923517",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923517",
+            "name": "Los Angeles",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 1.671,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Los Angeles",
+            "locality_gid": "whosonfirst:locality:85923517",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Los Angeles, CA, USA"
+          },
+          "bbox": [
+            -118.668188,
+            33.703651,
+            -118.15537,
+            34.337311
+          ]
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.189475,
+              34.344417
+            ]
+          },
+          "properties": {
+            "id": "102086957",
+            "gid": "whosonfirst:county:102086957",
+            "layer": "county",
+            "source": "whosonfirst",
+            "source_id": "102086957",
+            "name": "Los Angeles County",
+            "confidence": 0.4,
+            "match_type": "fallback",
+            "distance": 33.103,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Los Angeles County, CA, USA"
+          },
+          "bbox": [
+            -118.951721,
+            32.75004,
+            -117.646374,
+            34.823302
+          ]
+        }
+      ],
+      "bbox": [
+        -118.951721,
+        32.75004,
+        -117.646374,
+        34.823302
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:1200 n spring st, los angeles, ca": [
+      {
+        "place_id": 384873307,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 161708015,
+        "lat": "34.0657230",
+        "lon": "-118.2339910",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "1200, North Spring Street, Dogtown, Chinatown, Los Angeles, Los Angeles County, California, 90012, United States",
+        "address": {
+          "house_number": "1200",
+          "road": "North Spring Street",
+          "neighbourhood": "Dogtown",
+          "suburb": "Chinatown",
+          "city": "Los Angeles",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90012",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0656730",
+          "34.0657730",
+          "-118.2340410",
+          "-118.2339410"
+        ]
+      },
+      {
+        "place_id": 384749988,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 13380002,
+        "lat": "33.9040265",
+        "lon": "-118.2188459",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "1200, North Spring Street, Compton, Los Angeles County, California, 90221, United States",
+        "address": {
+          "house_number": "1200",
+          "road": "North Spring Street",
+          "city": "Compton",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90221",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9039765",
+          "33.9040765",
+          "-118.2188959",
+          "-118.2187959"
+        ]
+      }
+    ]
+  }
+}

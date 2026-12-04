@@ -1,0 +1,284 @@
+{
+  "photon": {
+    "photon:1000 w mission blvd, pomona, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 853754015,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "West Mission Boulevard",
+            "city": "Pomona",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91768",
+            "countrycode": "US",
+            "extent": [
+              -117.7976928,
+              34.0410377,
+              -117.7976657,
+              34.0409936
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.7976792,
+              34.0410157
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 942514265,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "West Mission Boulevard",
+            "district": "Spadra",
+            "city": "Pomona",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91769",
+            "countrycode": "US",
+            "extent": [
+              -117.792857,
+              34.0508895,
+              -117.7926163,
+              34.0507662
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.7927366,
+              34.0508279
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:1000 w mission blvd, pomona, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "1000 W Mission Blvd, Pomona, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "1000",
+            "street": "w mission blvd",
+            "city": "pomona",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396394928
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.756785,
+              34.055948
+            ]
+          },
+          "properties": {
+            "id": "85923479",
+            "gid": "whosonfirst:locality:85923479",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923479",
+            "name": "Pomona",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 44.572,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Pomona",
+            "locality_gid": "whosonfirst:locality:85923479",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Pomona, CA, USA"
+          },
+          "bbox": [
+            -117.828719,
+            34.018554,
+            -117.711067,
+            34.1126
+          ]
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.445414,
+              35.130217
+            ]
+          },
+          "properties": {
+            "id": "85923273",
+            "gid": "whosonfirst:locality:85923273",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923273",
+            "name": "Tehachapi",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 121.714,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Kern County",
+            "county_gid": "whosonfirst:county:102081727",
+            "county_a": "KE",
+            "locality": "Tehachapi",
+            "locality_gid": "whosonfirst:locality:85923273",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Tehachapi, CA, USA"
+          },
+          "bbox": [
+            -118.593072,
+            35.098276,
+            -118.396486,
+            35.15843
+          ]
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -119.346144,
+              35.59518
+            ]
+          },
+          "properties": {
+            "id": "85923271",
+            "gid": "whosonfirst:locality:85923271",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923271",
+            "name": "Wasco",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 199.508,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Kern County",
+            "county_gid": "whosonfirst:county:102081727",
+            "county_a": "KE",
+            "locality": "Wasco",
+            "locality_gid": "whosonfirst:locality:85923271",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Wasco, CA, USA"
+          },
+          "bbox": [
+            -119.420787,
+            35.553704,
+            -119.322811,
+            35.616087
+          ]
+        }
+      ],
+      "bbox": [
+        -119.420787,
+        34.018554,
+        -117.711067,
+        35.616087
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:1000 w mission blvd, pomona, ca": [
+      {
+        "place_id": 414471939,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 474916718,
+        "lat": "34.0547540",
+        "lon": "-117.7611020",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "1000, West Mission Boulevard, Pomona, Los Angeles County, California, 91766, United States",
+        "address": {
+          "house_number": "1000",
+          "road": "West Mission Boulevard",
+          "city": "Pomona",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "91766",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0547040",
+          "34.0548040",
+          "-117.7611520",
+          "-117.7610520"
+        ]
+      }
+    ]
+  }
+}

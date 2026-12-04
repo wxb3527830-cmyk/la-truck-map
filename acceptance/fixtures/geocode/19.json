@@ -1,0 +1,234 @@
+{
+  "photon": {
+    "photon:8500 utica ave, rancho cucamonga, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 7469201,
+            "osm_key": "highway",
+            "osm_value": "residential",
+            "type": "street",
+            "name": "Utica Avenue",
+            "district": "Central South",
+            "city": "Rancho Cucamonga",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91743",
+            "countrycode": "US",
+            "extent": [
+              -117.5714809,
+              34.0847053,
+              -117.571478,
+              34.0845845
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5714794,
+              34.0846449
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 7469192,
+            "osm_key": "highway",
+            "osm_value": "residential",
+            "type": "street",
+            "name": "Utica Avenue",
+            "district": "Central South",
+            "city": "Rancho Cucamonga",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91730",
+            "countrycode": "US",
+            "extent": [
+              -117.5726142,
+              34.1033752,
+              -117.5705028,
+              34.1013442
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5714896,
+              34.1022883
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "R",
+            "osm_id": 12135531,
+            "osm_key": "building",
+            "osm_value": "yes",
+            "type": "house",
+            "name": "Utica Corporate Plaza",
+            "street": "Utica Avenue",
+            "district": "Central South",
+            "city": "Rancho Cucamonga",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91730",
+            "countrycode": "US",
+            "extent": [
+              -117.573791,
+              34.0979018,
+              -117.5733499,
+              34.097148
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5736883,
+              34.0975256
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:8500 utica ave, rancho cucamonga, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "8500 Utica Ave, Rancho Cucamonga, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "8500",
+            "street": "utica ave",
+            "city": "rancho cucamonga",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396389628
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.575591,
+              34.116845
+            ]
+          },
+          "properties": {
+            "id": "85923937",
+            "gid": "whosonfirst:locality:85923937",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923937",
+            "name": "Rancho Cucamonga",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 61.707,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "San Bernardino County",
+            "county_gid": "whosonfirst:county:102085395",
+            "county_a": "SA",
+            "locality": "Rancho Cucamonga",
+            "locality_gid": "whosonfirst:locality:85923937",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Rancho Cucamonga, CA, USA"
+          },
+          "bbox": [
+            -117.636887,
+            34.07718,
+            -117.478673,
+            34.17138
+          ]
+        }
+      ],
+      "bbox": [
+        -117.636887,
+        34.07718,
+        -117.478673,
+        34.17138
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:8500 utica ave, rancho cucamonga, ca": [
+      {
+        "place_id": 405089497,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 41889255,
+        "lat": "34.0990830",
+        "lon": "-117.5730480",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "8500, Utica Avenue, Central South, Rancho Cucamonga, San Bernardino County, California, 91730, United States",
+        "address": {
+          "house_number": "8500",
+          "road": "Utica Avenue",
+          "suburb": "Central South",
+          "city": "Rancho Cucamonga",
+          "county": "San Bernardino County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "91730",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0990330",
+          "34.0991330",
+          "-117.5730980",
+          "-117.5729980"
+        ]
+      }
+    ]
+  }
+}

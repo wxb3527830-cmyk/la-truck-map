@@ -1,0 +1,390 @@
+{
+  "photon": {
+    "photon:100 citadel dr, commerce, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 565323884,
+            "osm_key": "amenity",
+            "osm_value": "cafe",
+            "type": "house",
+            "housenumber": "100",
+            "name": "Starbucks",
+            "street": "Citadel Drive",
+            "locality": "The Citadel Outlet Mall",
+            "city": "Commerce",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90040",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.1525356,
+              34.0057376
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 12944743421,
+            "osm_key": "amenity",
+            "osm_value": "charging_station",
+            "type": "house",
+            "housenumber": "100",
+            "name": "Tesla Supercharger",
+            "street": "Citadel Drive",
+            "locality": "The Citadel Outlet Mall",
+            "city": "Commerce",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90040",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.14888,
+              34.00638
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 11980219001,
+            "osm_key": "amenity",
+            "osm_value": "fast_food",
+            "type": "house",
+            "housenumber": "100",
+            "name": "Jamba",
+            "street": "Citadel Drive",
+            "locality": "The Citadel Outlet Mall",
+            "city": "Commerce",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90040",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.1528373,
+              34.0059067
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 4210282290,
+            "osm_key": "tourism",
+            "osm_value": "attraction",
+            "type": "house",
+            "housenumber": "100",
+            "name": "Citadel Outlets",
+            "street": "Citadel Drive",
+            "locality": "The Citadel Outlet Mall",
+            "city": "Commerce",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90040",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.1526722,
+              34.007546
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:100 citadel dr, commerce, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "100 Citadel Dr, Commerce, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "100",
+            "street": "citadel dr",
+            "city": "commerce",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396536697
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.152672,
+              34.007546
+            ]
+          },
+          "properties": {
+            "id": "node/4210282290",
+            "gid": "openstreetmap:address:node/4210282290",
+            "layer": "address",
+            "source": "openstreetmap",
+            "source_id": "node/4210282290",
+            "name": "100 Citadel Drive",
+            "housenumber": "100",
+            "street": "Citadel Drive",
+            "postalcode": "90040",
+            "confidence": 1,
+            "match_type": "exact",
+            "distance": 9.34,
+            "accuracy": "point",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Commerce",
+            "locality_gid": "whosonfirst:locality:85923667",
+            "neighbourhood": "Bandini",
+            "neighbourhood_gid": "whosonfirst:neighbourhood:85804377",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "100 Citadel Drive, Commerce, CA, USA",
+            "addendum": {
+              "osm": {
+                "website": "https://citadeloutlets.com/",
+                "phone": "3238881724",
+                "opening_hours": "Mo-Su 10:00-21:00"
+              }
+            }
+          }
+        }
+      ],
+      "bbox": [
+        -118.152672,
+        34.007546,
+        -118.152672,
+        34.007546
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:100 citadel dr, commerce, ca": [
+      {
+        "place_id": 320055897,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 4210282290,
+        "lat": "34.0075460",
+        "lon": "-118.1526722",
+        "category": "tourism",
+        "type": "attraction",
+        "place_rank": 30,
+        "importance": 0.00005815289539935939,
+        "addresstype": "tourism",
+        "name": "Citadel Outlets",
+        "display_name": "Citadel Outlets, 100, Citadel Drive, The Citadel Outlet Mall, Commerce, Los Angeles County, California, 90040, United States",
+        "address": {
+          "tourism": "Citadel Outlets",
+          "house_number": "100",
+          "road": "Citadel Drive",
+          "retail": "The Citadel Outlet Mall",
+          "town": "Commerce",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90040",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0074960",
+          "34.0075960",
+          "-118.1527222",
+          "-118.1526222"
+        ]
+      },
+      {
+        "place_id": 320088022,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 11980219001,
+        "lat": "34.0059067",
+        "lon": "-118.1528373",
+        "category": "amenity",
+        "type": "fast_food",
+        "place_rank": 30,
+        "importance": 0.00005815289539935939,
+        "addresstype": "amenity",
+        "name": "Jamba",
+        "display_name": "Jamba, 100, Citadel Drive, The Citadel Outlet Mall, Commerce, Los Angeles County, California, 90040, United States",
+        "address": {
+          "amenity": "Jamba",
+          "house_number": "100",
+          "road": "Citadel Drive",
+          "retail": "The Citadel Outlet Mall",
+          "town": "Commerce",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90040",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0058567",
+          "34.0059567",
+          "-118.1528873",
+          "-118.1527873"
+        ]
+      },
+      {
+        "place_id": 327084486,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 12944743421,
+        "lat": "34.0063800",
+        "lon": "-118.1488800",
+        "category": "amenity",
+        "type": "charging_station",
+        "place_rank": 30,
+        "importance": 0.00005815289539935939,
+        "addresstype": "amenity",
+        "name": "Tesla Supercharger",
+        "display_name": "Tesla Supercharger, 100, Citadel Drive, The Citadel Outlet Mall, Commerce, Los Angeles County, California, 90040, United States",
+        "address": {
+          "amenity": "Tesla Supercharger",
+          "house_number": "100",
+          "road": "Citadel Drive",
+          "retail": "The Citadel Outlet Mall",
+          "town": "Commerce",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90040",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0063300",
+          "34.0064300",
+          "-118.1489300",
+          "-118.1488300"
+        ]
+      },
+      {
+        "place_id": 320055698,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 565323884,
+        "lat": "34.0057376",
+        "lon": "-118.1525356",
+        "category": "amenity",
+        "type": "cafe",
+        "place_rank": 30,
+        "importance": 0.00005815289539935939,
+        "addresstype": "amenity",
+        "name": "Starbucks",
+        "display_name": "Starbucks, 100, Citadel Drive, The Citadel Outlet Mall, Commerce, Los Angeles County, California, 90040, United States",
+        "address": {
+          "amenity": "Starbucks",
+          "house_number": "100",
+          "road": "Citadel Drive",
+          "retail": "The Citadel Outlet Mall",
+          "town": "Commerce",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90040",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0056876",
+          "34.0057876",
+          "-118.1525856",
+          "-118.1524856"
+        ]
+      },
+      {
+        "place_id": 413925143,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 686516469,
+        "lat": "34.0061440",
+        "lon": "-118.1523290",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "100, Citadel Drive, The Citadel Outlet Mall, Commerce, Los Angeles County, California, 90040, United States",
+        "address": {
+          "house_number": "100",
+          "road": "Citadel Drive",
+          "retail": "The Citadel Outlet Mall",
+          "town": "Commerce",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90040",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0060940",
+          "34.0061940",
+          "-118.1523790",
+          "-118.1522790"
+        ]
+      }
+    ]
+  }
+}

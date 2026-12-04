@@ -1,0 +1,168 @@
+{
+  "photon": {
+    "photon:13052 jurupa ave, fontana, ca 92337": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 736251555,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "Jurupa Avenue",
+            "district": "Southwest Industrial Park",
+            "city": "Fontana",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "92337",
+            "countrycode": "US",
+            "extent": [
+              -117.5188288,
+              34.0475355,
+              -117.5179704,
+              34.0471147
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.5183991,
+              34.0473241
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:13052 jurupa ave, fontana, ca 92337": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "13052 Jurupa Ave, Fontana, CA 92337",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "13052",
+            "street": "jurupa ave",
+            "city": "fontana",
+            "state": "ca",
+            "postalcode": "92337"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396312509
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.521354,
+              34.047769
+            ]
+          },
+          "properties": {
+            "id": "way/40125768",
+            "gid": "openstreetmap:address:way/40125768",
+            "layer": "address",
+            "source": "openstreetmap",
+            "source_id": "way/40125768",
+            "name": "13052 Jurupa Ave",
+            "housenumber": "13052",
+            "street": "Jurupa Ave",
+            "postalcode": "92337",
+            "confidence": 1,
+            "match_type": "exact",
+            "distance": 66.285,
+            "accuracy": "point",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "San Bernardino County",
+            "county_gid": "whosonfirst:county:102085395",
+            "county_a": "SA",
+            "locality": "Fontana",
+            "locality_gid": "whosonfirst:locality:85923901",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "13052 Jurupa Ave, Fontana, CA, USA"
+          }
+        }
+      ],
+      "bbox": [
+        -117.521354,
+        34.047769,
+        -117.521354,
+        34.047769
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:13052 jurupa ave, fontana, ca 92337": [
+      {
+        "place_id": 402735041,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 736251554,
+        "lat": "34.0469262",
+        "lon": "-117.5214983",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "13052, Jurupa Avenue, Fontana, San Bernardino County, California, 92337, United States",
+        "address": {
+          "house_number": "13052",
+          "road": "Jurupa Avenue",
+          "city": "Fontana",
+          "county": "San Bernardino County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92337",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0468762",
+          "34.0469762",
+          "-117.5215483",
+          "-117.5214483"
+        ]
+      }
+    ]
+  }
+}

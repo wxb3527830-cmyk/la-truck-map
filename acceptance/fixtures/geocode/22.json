@@ -1,0 +1,161 @@
+{
+  "photon": {
+    "photon:18000 e gale ave, city of industry, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 10935552370,
+            "osm_key": "amenity",
+            "osm_value": "veterinary",
+            "type": "house",
+            "name": "SoCal K9 Clinic City of Industry",
+            "street": "Gale Avenue",
+            "district": "Hillgrove",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91745",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.972411,
+              34.0140749
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 41560659,
+            "osm_key": "highway",
+            "osm_value": "secondary",
+            "type": "street",
+            "name": "Gale Avenue",
+            "district": "City of Industry",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91745",
+            "countrycode": "US",
+            "extent": [
+              -117.9554511,
+              34.0085341,
+              -117.9487832,
+              34.0065385
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.9521087,
+              34.0075651
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:18000 e gale ave, city of industry, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "18000 E Gale Ave, City of Industry, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "18000",
+            "street": "e gale ave",
+            "city": "city of industry",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396405368
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.918169,
+              34.000764
+            ]
+          },
+          "properties": {
+            "id": "85923581",
+            "gid": "whosonfirst:locality:85923581",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923581",
+            "name": "Industry",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 30.194,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Industry",
+            "locality_gid": "whosonfirst:locality:85923581",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Industry, CA, USA"
+          },
+          "bbox": [
+            -118.057504,
+            33.989372,
+            -117.8202,
+            34.064094
+          ]
+        }
+      ],
+      "bbox": [
+        -118.057504,
+        33.989372,
+        -117.8202,
+        34.064094
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:18000 e gale ave, city of industry, ca": []
+  }
+}

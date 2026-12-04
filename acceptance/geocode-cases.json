@@ -1,0 +1,230 @@
+{
+ "toleranceMeters": 150,
+ "cases": [
+  {
+   "id": 1,
+   "label": "13052 Jurupa Ave",
+   "query": "13052 Jurupa Ave, Fontana, CA 92337",
+   "lat": 34.047769,
+   "lon": -117.521354,
+   "truth": "verified",
+   "note": "owner's reference point (HeiGIT/Pelias 34.047769,-117.521354, Fontana 92337); Census/Nominatim rooftop is ~148 m away, both are accepted at 150 m"
+  },
+  {
+   "id": 2,
+   "label": "13052 Jurupa Ave (no city)",
+   "query": "13052 Jurupa Ave",
+   "lat": 34.047769,
+   "lon": -117.521354,
+   "truth": "verified",
+   "note": "owner's reference point (HeiGIT/Pelias 34.047769,-117.521354, Fontana 92337); Census/Nominatim rooftop is ~148 m away, both are accepted at 150 m"
+  },
+  {
+   "id": 3,
+   "label": "333 S Grand Ave, Los Angeles, CA",
+   "query": "333 S Grand Ave, Los Angeles, CA",
+   "lat": 34.052705,
+   "lon": -118.251623,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 4,
+   "label": "555 W 5th St, Los Angeles, CA",
+   "query": "555 W 5th St, Los Angeles, CA",
+   "lat": 34.049901,
+   "lon": -118.253395,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 5,
+   "label": "1600 E Olympic Blvd, Los Angeles, CA",
+   "query": "1600 E Olympic Blvd, Los Angeles, CA",
+   "lat": 34.02998,
+   "lon": -118.241835,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 6,
+   "label": "111 S Grand Ave, Los Angeles, CA",
+   "query": "111 S Grand Ave, Los Angeles, CA 90012",
+   "lat": 34.055566,
+   "lon": -118.248959,
+   "truth": "verified",
+   "note": "ZIP added: without it Nominatim returns South Grand Avenue in Glendora/West Covina/San Pedro (ambiguous query)"
+  },
+  {
+   "id": 7,
+   "label": "555 W Temple St, Los Angeles, CA",
+   "query": "555 W Temple St, Los Angeles, CA",
+   "lat": 34.057807,
+   "lon": -118.245953,
+   "truth": "verified",
+   "note": "Nominatim POI 48 m away"
+  },
+  {
+   "id": 8,
+   "label": "1200 N Spring St, Los Angeles, CA",
+   "query": "1200 N Spring St, Los Angeles, CA",
+   "lat": 34.065701,
+   "lon": -118.234072,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 9,
+   "label": "2000 E 7th St, Los Angeles, CA",
+   "query": "2000 E 7th St, Los Angeles, CA",
+   "lat": 34.034536,
+   "lon": -118.232214,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 10,
+   "label": "4000 E Jurupa St, Ontario, CA",
+   "query": "4000 E Jurupa St, Ontario, CA",
+   "lat": 34.048147,
+   "lon": -117.564992,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 11,
+   "label": "2150 S Haven Ave, Ontario, CA",
+   "query": "2150 S Haven Ave, Ontario, CA",
+   "lat": 34.034373,
+   "lon": -117.575938,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 12,
+   "label": "3950 E Airport Dr, Ontario, CA",
+   "query": "3950 E Airport Dr, Ontario, CA",
+   "lat": 34.061164,
+   "lon": -117.567312,
+   "truth": "verified",
+   "note": "Census and Nominatim agree when no ZIP is given"
+  },
+  {
+   "id": 13,
+   "label": "301 E Ocean Blvd, Long Beach, CA",
+   "query": "301 E Ocean Blvd, Long Beach, CA",
+   "lat": 33.766973,
+   "lon": -118.1893,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 14,
+   "label": "14000 Central Ave, Chino, CA",
+   "query": "14000 Central Ave, Chino, CA",
+   "lat": 33.99943,
+   "lon": -117.689123,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 15,
+   "label": "6500 E Slauson Ave, Commerce, CA",
+   "query": "6500 E Slauson Ave, Commerce, CA",
+   "lat": 33.983192,
+   "lon": -118.144086,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 16,
+   "label": "4200 E Washington Blvd, Commerce, CA",
+   "query": "4200 E Washington Blvd, Commerce, CA",
+   "lat": 34.008842,
+   "lon": -118.185131,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 17,
+   "label": "10000 Pioneer Blvd, Santa Fe Springs, CA",
+   "query": "10000 Pioneer Blvd, Santa Fe Springs, CA",
+   "lat": 33.946794,
+   "lon": -118.079852,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 18,
+   "label": "11250 Mulberry Ave, Fontana, CA",
+   "query": "11250 Mulberry Ave, Fontana, CA",
+   "lat": 34.052696,
+   "lon": -117.506893,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 19,
+   "label": "8500 Utica Ave, Rancho Cucamonga, CA",
+   "query": "8500 Utica Ave, Rancho Cucamonga, CA",
+   "lat": 34.09915,
+   "lon": -117.573018,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 20,
+   "label": "1000 W Mission Blvd, Pomona, CA",
+   "query": "1000 W Mission Blvd, Pomona, CA",
+   "lat": 34.054781,
+   "lon": -117.761023,
+   "truth": "verified",
+   "note": ""
+  },
+  {
+   "id": 21,
+   "label": "17501 E Gale Ave, City of Industry, CA",
+   "query": "17501 E Gale Ave, City of Industry, CA",
+   "lat": 33.996886,
+   "lon": -117.924364,
+   "truth": "census-only",
+   "note": "Census only (Photon wrong by 6 km in benchmark)"
+  },
+  {
+   "id": 22,
+   "label": "18000 E Gale Ave, City of Industry, CA",
+   "query": "18000 E Gale Ave, City of Industry, CA",
+   "lat": 33.995106,
+   "lon": -117.913034,
+   "truth": "census-only",
+   "note": "Census only"
+  },
+  {
+   "id": 23,
+   "label": "19140 E Colima Rd, Rowland Heights, CA",
+   "query": "19140 E Colima Rd, Rowland Heights, CA",
+   "lat": 33.987273,
+   "lon": -117.886213,
+   "truth": "census-only",
+   "note": "Census only; Photon/Pelias were ~1.8 km off in benchmark -> candidate known gap"
+  },
+  {
+   "id": 24,
+   "label": "10700 Oleander Ave, Fontana, CA",
+   "query": "10700 Oleander Ave, Fontana, CA",
+   "lat": 34.059418,
+   "lon": -117.448739,
+   "truth": "census-only",
+   "note": "Nominatim school POI 104 m away"
+  },
+  {
+   "id": 25,
+   "label": "100 Citadel Dr, Commerce, CA",
+   "query": "100 Citadel Dr, Commerce, CA",
+   "lat": 34.00481,
+   "lon": -118.152922,
+   "truth": "census-only",
+   "note": "Nominatim POI 122 m away"
+  }
+ ]
+}

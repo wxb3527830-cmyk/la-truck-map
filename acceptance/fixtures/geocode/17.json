@@ -1,0 +1,234 @@
+{
+  "photon": {
+    "photon:10000 pioneer blvd, santa fe springs, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 63905107,
+            "osm_key": "highway",
+            "osm_value": "secondary",
+            "type": "street",
+            "name": "Pioneer Boulevard",
+            "city": "Santa Fe Springs",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90670",
+            "countrycode": "US",
+            "extent": [
+              -118.0829733,
+              33.9651513,
+              -118.0828742,
+              33.9646786
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.0829565,
+              33.9649274
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 186838504,
+            "osm_key": "highway",
+            "osm_value": "residential",
+            "type": "street",
+            "name": "Pioneer Boulevard",
+            "district": "Fulton Wells",
+            "city": "Santa Fe Springs",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "90670",
+            "countrycode": "US",
+            "extent": [
+              -118.0847879,
+              33.9608077,
+              -118.0837395,
+              33.9581933
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.0843115,
+              33.9595217
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 321422688,
+            "osm_key": "leisure",
+            "osm_value": "park",
+            "type": "other",
+            "housenumber": "9720",
+            "name": "Santa Fe Springs Athletic Park",
+            "street": "Pioneer Boulevard",
+            "district": "Fulton Wells",
+            "city": "Santa Fe Springs",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90670",
+            "countrycode": "US",
+            "extent": [
+              -118.0836014,
+              33.9528941,
+              -118.081263,
+              33.9505491
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.0823943,
+              33.9518123
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:10000 pioneer blvd, santa fe springs, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "10000 Pioneer Blvd, Santa Fe Springs, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "10000",
+            "street": "pioneer blvd",
+            "city": "santa fe springs",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396380691
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.06779,
+              33.945271
+            ]
+          },
+          "properties": {
+            "id": "85923823",
+            "gid": "whosonfirst:locality:85923823",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923823",
+            "name": "Santa Fe Springs",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 19.711,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Santa Fe Springs",
+            "locality_gid": "whosonfirst:locality:85923823",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Santa Fe Springs, CA, USA"
+          },
+          "bbox": [
+            -118.098421,
+            33.882629,
+            -118.028888,
+            33.974975
+          ]
+        }
+      ],
+      "bbox": [
+        -118.098421,
+        33.882629,
+        -118.028888,
+        33.974975
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:10000 pioneer blvd, santa fe springs, ca": [
+      {
+        "place_id": 413687484,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 400159861,
+        "lat": "33.9463489",
+        "lon": "-118.0800494",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "10000, Pioneer Boulevard, Fulton Wells, Santa Fe Springs, Los Angeles County, California, 90670, United States",
+        "address": {
+          "house_number": "10000",
+          "road": "Pioneer Boulevard",
+          "suburb": "Fulton Wells",
+          "town": "Santa Fe Springs",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90670",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9462989",
+          "33.9463989",
+          "-118.0800994",
+          "-118.0799994"
+        ]
+      }
+    ]
+  }
+}

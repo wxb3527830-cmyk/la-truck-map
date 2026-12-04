@@ -1,0 +1,244 @@
+{
+  "photon": {
+    "photon:555 w temple st, los angeles, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 39550465,
+            "osm_key": "amenity",
+            "osm_value": "place_of_worship",
+            "type": "house",
+            "housenumber": "555",
+            "name": "Cathedral of Our Lady of the Angels",
+            "street": "West Temple Street",
+            "locality": "Civic Center",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90012",
+            "countrycode": "US",
+            "extent": [
+              -118.2461725,
+              34.0585314,
+              -118.2448402,
+              34.0576229
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2455356,
+              34.0580666
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 13406690346,
+            "osm_key": "amenity",
+            "osm_value": "cafe",
+            "type": "house",
+            "housenumber": "555",
+            "name": "Galero Grill",
+            "street": "West Temple Street",
+            "locality": "Civic Center",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90012",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2446176,
+              34.0572512
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:555 w temple st, los angeles, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "555 W Temple St, Los Angeles, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "555",
+            "street": "w temple st",
+            "city": "los angeles",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396337779
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.245471,
+              34.057643
+            ]
+          },
+          "properties": {
+            "id": "way/39550465",
+            "gid": "openstreetmap:address:way/39550465",
+            "layer": "address",
+            "source": "openstreetmap",
+            "source_id": "way/39550465",
+            "name": "555 W. Temple St",
+            "housenumber": "555",
+            "street": "W. Temple St",
+            "postalcode": "90012",
+            "confidence": 1,
+            "match_type": "exact",
+            "distance": 0.989,
+            "accuracy": "point",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Los Angeles",
+            "locality_gid": "whosonfirst:locality:85923517",
+            "neighbourhood": "Downtown Los Angeles",
+            "neighbourhood_gid": "whosonfirst:neighbourhood:85865811",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "555 W. Temple St, Los Angeles, CA, USA",
+            "addendum": {
+              "osm": {
+                "wikidata": "Q1631067",
+                "phone": "(213) 680-5200"
+              }
+            }
+          }
+        }
+      ],
+      "bbox": [
+        -118.245471,
+        34.057643,
+        -118.245471,
+        34.057643
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:555 w temple st, los angeles, ca": [
+      {
+        "place_id": 320483241,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 39550465,
+        "lat": "34.0580666",
+        "lon": "-118.2455356",
+        "category": "amenity",
+        "type": "place_of_worship",
+        "place_rank": 30,
+        "importance": 0.4072594434730916,
+        "addresstype": "amenity",
+        "name": "Cathedral of Our Lady of the Angels",
+        "display_name": "Cathedral of Our Lady of the Angels, 555, West Temple Street, Civic Center, Downtown, Los Angeles, Los Angeles County, California, 90012, United States",
+        "address": {
+          "amenity": "Cathedral of Our Lady of the Angels",
+          "house_number": "555",
+          "road": "West Temple Street",
+          "quarter": "Civic Center",
+          "suburb": "Downtown",
+          "city": "Los Angeles",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90012",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0576229",
+          "34.0585314",
+          "-118.2461725",
+          "-118.2448402"
+        ]
+      },
+      {
+        "place_id": 317248098,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 13406690346,
+        "lat": "34.0572512",
+        "lon": "-118.2446176",
+        "category": "amenity",
+        "type": "cafe",
+        "place_rank": 30,
+        "importance": 0.00008738155184248139,
+        "addresstype": "amenity",
+        "name": "Galero Grill",
+        "display_name": "Galero Grill, 555, West Temple Street, Civic Center, Downtown, Los Angeles, Los Angeles County, California, 90012, United States",
+        "address": {
+          "amenity": "Galero Grill",
+          "house_number": "555",
+          "road": "West Temple Street",
+          "quarter": "Civic Center",
+          "suburb": "Downtown",
+          "city": "Los Angeles",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90012",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0572012",
+          "34.0573012",
+          "-118.2446676",
+          "-118.2445676"
+        ]
+      }
+    ]
+  }
+}

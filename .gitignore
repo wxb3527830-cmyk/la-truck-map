@@ -1,0 +1,11 @@
+node_modules/
+certs/
+test-results/
+*.local.js
+
+.npm-cache/
+
+.playwright/
+
+_codex_run/ors_key.txt
+ors_key.txt

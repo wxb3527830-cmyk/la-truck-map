@@ -1,0 +1,59 @@
+name: 合格清单
+'on':
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 15 * * 1'
+permissions:
+  contents: read
+jobs:
+  local:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: 启动本地服务
+        run: |
+          mkdir -p test-results
+          PORT=5173 HTTPS=0 node server.mjs >test-results/server.log 2>&1 &
+          node --input-type=module -e 'for(let i=0;i<50;i++){try{if((await fetch("http://127.0.0.1:5173/")).ok)process.exit(0)}catch{}await new Promise(r=>setTimeout(r,100))}process.exit(1)'
+      - run: npm run test:browser
+      - run: npm run acceptance
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: 本地合格清单失败报告
+          path: test-results/
+  live:
+    continue-on-error: true
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run acceptance:live -- --strict
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: 线上合格清单失败报告
+          path: test-results/

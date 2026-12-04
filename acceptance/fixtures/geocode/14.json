@@ -1,0 +1,199 @@
+{
+  "photon": {
+    "photon:14000 central ave, chino, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 474709216,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "Central Avenue",
+            "city": "Chino",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91762",
+            "countrycode": "US",
+            "extent": [
+              -117.6896519,
+              34.0457535,
+              -117.6896484,
+              34.0453646
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.6896502,
+              34.045559
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 474709202,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "Central Avenue",
+            "city": "Chino",
+            "county": "San Bernardino County",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91710",
+            "countrycode": "US",
+            "extent": [
+              -117.6895666,
+              34.0354929,
+              -117.689566,
+              34.0353669
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.6895663,
+              34.0354299
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:14000 central ave, chino, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "14000 Central Ave, Chino, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "14000",
+            "street": "central ave",
+            "city": "chino",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396362927
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.677596,
+              33.999911
+            ]
+          },
+          "properties": {
+            "id": "85923885",
+            "gid": "whosonfirst:locality:85923885",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85923885",
+            "name": "Chino",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 52.187,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "San Bernardino County",
+            "county_gid": "whosonfirst:county:102085395",
+            "county_a": "SA",
+            "locality": "Chino",
+            "locality_gid": "whosonfirst:locality:85923885",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Chino, CA, USA"
+          },
+          "bbox": [
+            -117.735344,
+            33.924343,
+            -117.600066,
+            34.04836
+          ]
+        }
+      ],
+      "bbox": [
+        -117.735344,
+        33.924343,
+        -117.600066,
+        34.04836
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:14000 central ave, chino, ca": [
+      {
+        "place_id": 405093946,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 474698418,
+        "lat": "33.9994843",
+        "lon": "-117.6891542",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "14000, Central Avenue, Chino, San Bernardino County, California, 91710, United States",
+        "address": {
+          "house_number": "14000",
+          "road": "Central Avenue",
+          "town": "Chino",
+          "county": "San Bernardino County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "91710",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9994343",
+          "33.9995343",
+          "-117.6892042",
+          "-117.6891042"
+        ]
+      }
+    ]
+  }
+}

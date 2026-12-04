@@ -1,0 +1,308 @@
+{
+  "photon": {
+    "photon:333 s grand ave, los angeles, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 9599264759,
+            "osm_key": "amenity",
+            "osm_value": "bank",
+            "type": "house",
+            "housenumber": "333",
+            "name": "Wells Fargo",
+            "street": "S Grand Ave",
+            "locality": "Bunker Hill",
+            "district": "Downtown",
+            "city": "Los Angeles",
+            "county": "Los Angeles",
+            "state": "CA",
+            "country": "United States",
+            "postcode": "90071",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.2519538,
+              34.052746
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:333 s grand ave, los angeles, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "333 S Grand Ave, Los Angeles, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "333",
+            "street": "s grand ave",
+            "city": "los angeles",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396322133
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -118.251954,
+              34.052746
+            ]
+          },
+          "properties": {
+            "id": "node/9599264759",
+            "gid": "openstreetmap:address:node/9599264759",
+            "layer": "address",
+            "source": "openstreetmap",
+            "source_id": "node/9599264759",
+            "name": "333 S Grand Ave",
+            "housenumber": "333",
+            "street": "S Grand Ave",
+            "postalcode": "90071",
+            "confidence": 1,
+            "match_type": "exact",
+            "distance": 1.144,
+            "accuracy": "point",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Los Angeles",
+            "locality_gid": "whosonfirst:locality:85923517",
+            "neighbourhood": "Downtown Los Angeles",
+            "neighbourhood_gid": "whosonfirst:neighbourhood:85865811",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "333 S Grand Ave, Los Angeles, CA, USA",
+            "addendum": {
+              "osm": {
+                "operator": "Wells Fargo",
+                "brand": "Wells Fargo"
+              }
+            }
+          }
+        }
+      ],
+      "bbox": [
+        -118.251954,
+        34.052746,
+        -118.251954,
+        34.052746
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:333 s grand ave, los angeles, ca": [
+      {
+        "place_id": 413769785,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 13393502,
+        "lat": "33.7411458",
+        "lon": "-118.2902083",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "333, South Grand Avenue, Little Italy, San Pedro, Los Angeles, Los Angeles County, California, 90731, United States",
+        "address": {
+          "house_number": "333",
+          "road": "South Grand Avenue",
+          "neighbourhood": "Little Italy",
+          "suburb": "San Pedro",
+          "city": "Los Angeles",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90731",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.7410958",
+          "33.7411958",
+          "-118.2902583",
+          "-118.2901583"
+        ]
+      },
+      {
+        "place_id": 413670085,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 1365935409,
+        "lat": "34.1314223",
+        "lon": "-117.8724488",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "333, South Grand Avenue, La Fetra, Glendora, Los Angeles County, California, 91741, United States",
+        "address": {
+          "house_number": "333",
+          "road": "South Grand Avenue",
+          "hamlet": "La Fetra",
+          "town": "Glendora",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "91741",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.1313723",
+          "34.1314723",
+          "-117.8724988",
+          "-117.8723988"
+        ]
+      },
+      {
+        "place_id": 320193646,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 9599264759,
+        "lat": "34.0527460",
+        "lon": "-118.2519538",
+        "category": "amenity",
+        "type": "bank",
+        "place_rank": 30,
+        "importance": 0.00008738155184248139,
+        "addresstype": "amenity",
+        "name": "Wells Fargo",
+        "display_name": "Wells Fargo, 333, South Grand Avenue, Bunker Hill, Downtown, Los Angeles, Los Angeles County, California, 90071, United States",
+        "address": {
+          "amenity": "Wells Fargo",
+          "house_number": "333",
+          "road": "South Grand Avenue",
+          "quarter": "Bunker Hill",
+          "suburb": "Downtown",
+          "city": "Los Angeles",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90071",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0526960",
+          "34.0527960",
+          "-118.2520038",
+          "-118.2519038"
+        ]
+      },
+      {
+        "place_id": 413835465,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 405163389,
+        "lat": "34.0522506",
+        "lon": "-118.2518022",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "333, South Grand Avenue, Bunker Hill, Downtown, Los Angeles, Los Angeles County, California, 90071, United States",
+        "address": {
+          "house_number": "333",
+          "road": "South Grand Avenue",
+          "quarter": "Bunker Hill",
+          "suburb": "Downtown",
+          "city": "Los Angeles",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90071",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0522006",
+          "34.0523006",
+          "-118.2518522",
+          "-118.2517522"
+        ]
+      },
+      {
+        "place_id": 413670007,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 401500264,
+        "lat": "34.1296904",
+        "lon": "-117.8728065",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "333, South Grand Avenue, Glendora, Los Angeles County, California, 91741, United States",
+        "address": {
+          "house_number": "333",
+          "road": "South Grand Avenue",
+          "town": "Glendora",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "91741",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.1296404",
+          "34.1297404",
+          "-117.8728565",
+          "-117.8727565"
+        ]
+      }
+    ]
+  }
+}

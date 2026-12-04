@@ -1,0 +1,188 @@
+{
+  "photon": {
+    "photon:19140 e colima rd, rowland heights, ca": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 13687620001,
+            "osm_key": "shop",
+            "osm_value": "tea",
+            "type": "house",
+            "housenumber": "18341",
+            "name": "CITEADRINKS (Rowland Heights)",
+            "street": "Colima Road",
+            "district": "Rowland Heights",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91748",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.9047077,
+              33.9890264
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "N",
+            "osm_id": 13687619901,
+            "osm_key": "shop",
+            "osm_value": "tea",
+            "type": "house",
+            "housenumber": "18343",
+            "name": "ALittle Tea - Rowland Heights",
+            "street": "Colima Road",
+            "district": "Rowland Heights",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91748",
+            "countrycode": "US"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.9047072,
+              33.9889642
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "osm_type": "W",
+            "osm_id": 405375252,
+            "osm_key": "highway",
+            "osm_value": "primary",
+            "type": "street",
+            "name": "Colima Road",
+            "district": "Rowland Heights",
+            "county": "Los Angeles",
+            "state": "California",
+            "country": "United States",
+            "postcode": "91748",
+            "countrycode": "US",
+            "extent": [
+              -117.9276971,
+              33.9907364,
+              -117.9267951,
+              33.9906549
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.9272461,
+              33.9906957
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pelias": {
+    "pelias:19140 e colima rd, rowland heights, ca": {
+      "geocoding": {
+        "version": "0.2",
+        "attribution": "https://openrouteservice.org/terms-of-service/#attribution-geocode",
+        "query": {
+          "text": "19140 E Colima Rd, Rowland Heights, CA",
+          "size": 10,
+          "layers": [
+            "address",
+            "venue"
+          ],
+          "private": false,
+          "focus.point.lat": 34.05,
+          "focus.point.lon": -118.24,
+          "boundary.country": [
+            "USA"
+          ],
+          "lang": {
+            "name": "English",
+            "iso6391": "en",
+            "iso6393": "eng",
+            "via": "default",
+            "defaulted": true
+          },
+          "querySize": 20,
+          "parser": "libpostal",
+          "parsed_text": {
+            "housenumber": "19140",
+            "street": "e colima rd",
+            "city": "rowland heights",
+            "state": "ca"
+          }
+        },
+        "engine": {
+          "name": "Pelias",
+          "author": "Mapzen",
+          "version": "1.0"
+        },
+        "timestamp": 1796396412064
+      },
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -117.891193,
+              33.971666
+            ]
+          },
+          "properties": {
+            "id": "85928385",
+            "gid": "whosonfirst:locality:85928385",
+            "layer": "locality",
+            "source": "whosonfirst",
+            "source_id": "85928385",
+            "name": "Rowland Heights",
+            "confidence": 0.6,
+            "match_type": "fallback",
+            "distance": 33.347,
+            "accuracy": "centroid",
+            "country": "United States",
+            "country_gid": "whosonfirst:country:85633793",
+            "country_a": "USA",
+            "region": "California",
+            "region_gid": "whosonfirst:region:85688637",
+            "region_a": "CA",
+            "county": "Los Angeles County",
+            "county_gid": "whosonfirst:county:102086957",
+            "county_a": "LO",
+            "locality": "Rowland Heights",
+            "locality_gid": "whosonfirst:locality:85928385",
+            "continent": "North America",
+            "continent_gid": "whosonfirst:continent:102191575",
+            "label": "Rowland Heights, CA, USA"
+          },
+          "bbox": [
+            -117.934353,
+            33.945731,
+            -117.854851,
+            34.001543
+          ]
+        }
+      ],
+      "bbox": [
+        -117.934353,
+        33.945731,
+        -117.854851,
+        34.001543
+      ]
+    }
+  },
+  "nominatim": {
+    "nominatim:19140 e colima rd, rowland heights, ca": []
+  }
+}
