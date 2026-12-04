@@ -28,7 +28,7 @@ import {
   bearing,
   approaching,
   distance,
-  routeProgress,
+  routeProgress, navZoom, navMotion, splitRouteAtProgress, navEta, navOffsetCenter, navAheadAlert, navCumulative, navRerouteDelay,
   buildRoutePlan,
   validateRouteSafety,
   validEdit,
@@ -150,7 +150,17 @@ let gpsPlanTimer = null;
 const GPS_PLAN_TIMEOUT_MS = 10000; // WebKit may never deliver either geolocation callback.
 let restrictionsReady = false;
 let routeEpoch = 0;
-let lastReroute = 0;
+let lastReroute = -Infinity;
+let rerouteFailures = 0, nextRerouteAt = -Infinity;
+let navPlanError = '';
+let navActive = false, navHeading = 0, navSpeed = 0, navCameraZoom = 17;
+let reroutes = 0, markerFrame = null, displayedPosition = null;
+let navCasing = null, navRemaining = null, navTraveled = null;
+let wakeLock = null, wakePending = false;
+Object.defineProperty(window, '__nav', { value: Object.freeze({
+  get active() { return navActive; }, get following() { return navActive && followState.following; },
+  get zoom() { return map.getZoom(); }, get offRouteCount() { return offCount; }, get reroutes() { return reroutes; },
+}) });
 let offCount = 0;
 let navStep = 0;
 
@@ -634,8 +644,11 @@ function renderAll() {
   renderEdits();
 }
 
+let lastNavRedraw = -Infinity;
 // moveend also fires after zoom; no setView / viewport writes in these renderers.
 map.on('moveend', () => {
+  if (navActive && performance.now() - lastNavRedraw < 1000) return;
+  lastNavRedraw = performance.now();
   renderTruckOkRoads();
   renderOSM();
   renderEdits();
@@ -663,6 +676,8 @@ function setRouteStatus(text, mode = 'normal', title = '') {
 }
 
 function stopNavigation(message = '导航已结束。') {
+  exitNavMode(false);
+  $('start-nav').hidden = true;
   queuedPlan = false;
   route = null;
   routeEpoch++;
@@ -974,25 +989,144 @@ $('ors-form').onsubmit = e => {
   keyStatus();
 };
 
+// Separate driving view from stopNavigation(), which still ends and clears a route.
+async function acquireWakeLock() {
+  if (!navActive || document.visibilityState !== 'visible' || wakeLock || wakePending) return;
+  wakePending = true;
+  try {
+    const lock = await navigator.wakeLock?.request('screen');
+    if (!lock) return;
+    if (!navActive || document.visibilityState !== 'visible') { await lock.release(); return; }
+    wakeLock = lock;
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+  } catch { /* Permission and support vary on iOS. */ }
+  finally { wakePending = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { acquireWakeLock(); if (navActive) moveNavCamera(displayedPosition || current?.coords); } });
+function drawRoute() {
+  routeLayer.clearLayers();
+  routeAlternatives.forEach((r,i)=>{if(i!==selectedRoute) L.polyline(routeDisplayCoords(r.coords,destination),{pane:ROUTE_PANE,renderer:routeRenderer,color:'#93c5fd',weight:3,opacity:0.6,interactive:false,smoothFactor:0}).addTo(routeLayer);});
+  navCasing = navRemaining = navTraveled = null;
+  if (!route) return;
+  const styles = plannedRouteStyles(), coords = routeDisplayCoords(route.coords, destination);
+  navCasing = L.polyline(coords, { ...styles.casing, weight:navActive ? 13 : styles.casing.weight, renderer: routeRenderer }).addTo(routeLayer);
+  if (navActive) navTraveled = L.polyline([], { ...styles.line, color: '#9ca3af', weight: 7, renderer: routeRenderer }).addTo(routeLayer);
+  navRemaining = L.polyline(coords, { ...styles.line, weight: navActive ? 9 : styles.line.weight, renderer: routeRenderer }).addTo(routeLayer);
+}
+function enterNavMode() {
+  if (!route || navActive) return;
+  navActive = true; offCount = 0; navPlanError = '';
+  document.querySelector('main').classList.add('nav-mode');
+  $('nav-banner').hidden = $('nav-bottom').hidden = false;
+  drawRoute(); renderNav(); resumeNav(); acquireWakeLock();
+  if (!enterNavMode.warned) {
+    enterNavMode.warned = true;
+    notify('锁屏或切换 App 会停止定位，请保持前台亮屏。', { level: 'info' });
+  }
+  if (!current || current.isDemo) { $('nav-message').textContent = '等待真实 GPS 定位…'; startGpsWatch(); }
+}
+function exitNavMode(overview = true) {
+  navActive = false;
+  document.querySelector('main').classList.remove('nav-mode');
+  $('nav-banner').hidden = $('nav-bottom').hidden = $('nav-resume').hidden = true;
+  if (markerFrame !== null) cancelAnimationFrame(markerFrame);
+  markerFrame = null;
+  if (current && truck) { displayedPosition = current.coords; truck.setLatLng(current.coords); }
+  followState = { ...followState, following: false }; syncFollowUI();
+  const lock = wakeLock; wakeLock = null; lock?.release().catch(() => {});
+  if (overview && route) { drawRoute(); fitRouteBounds(route.coords); }
+}
+function resumeNav() {
+  followState = { mode: current?.isDemo ? 'demo' : 'gps', following: true };
+  $('nav-resume').hidden = true; syncFollowUI();
+  moveNavCamera(displayedPosition || current?.coords);
+}
+function moveNavCamera(point, finish = true) {
+  if (!navActive || !followState.following || !point) return;
+  navCameraZoom = navZoom(navSpeed, navCameraZoom);
+  // Measure overlays only; never resize the map or write layout here.
+  const pixel = map.project(point, navCameraZoom);
+  const rect = $('map').getBoundingClientRect();
+  const top = Math.max(0, $('nav-banner').getBoundingClientRect().bottom - rect.top);
+  const bottom = Math.min(rect.height, $('nav-bottom').getBoundingClientRect().top - rect.top);
+  const center = navOffsetCenter(pixel, map.getSize().y, top, bottom);
+  const target = map.unproject(L.point(center.x,center.y), navCameraZoom);
+  if (map.getZoom() !== navCameraZoom) map.setView(target, navCameraZoom, { animate: false });
+  else {
+    const delta = map.project(target, navCameraZoom).subtract(map.project(map.getCenter(), navCameraZoom));
+    map._rawPanBy(delta);
+    map.fire('move');
+    if (finish) map.fire('moveend');
+  }
+}
+function animateTruck(point, previous) {
+  if (markerFrame !== null) cancelAnimationFrame(markerFrame);
+  const from = displayedPosition || point;
+  const duration = navActive && previous && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? Math.max(0, Math.min(1000, current.timestamp - previous.timestamp)) : 0;
+  const started = performance.now();
+  const frame = now => {
+    const t = duration ? Math.min(1, (now - started) / duration) : 1;
+    displayedPosition = from.map((v, i) => v + (point[i] - v) * t);
+    truck.setLatLng(displayedPosition);
+    moveNavCamera(displayedPosition, t === 1);
+    markerFrame = t < 1 ? requestAnimationFrame(frame) : null;
+  };
+  frame(started);
+}
+function renderNav() {
+  if (!navActive || !route) return;
+  const progress = current ? routeProgress(current.coords, route.coords) : 0;
+  const split = splitRouteAtProgress(route.coords, progress);
+  navTraveled?.setLatLngs(split.traveled); navRemaining?.setLatLngs(split.remaining); navCasing?.setLatLngs(split.remaining);
+  const remaining = Math.max(0, split.total - progress);
+  $('nav-remaining').textContent = formatDistanceUS(remaining);
+  const eta = navEta(route.summary?.duration, split.total, remaining);
+  $('nav-eta').textContent = '预计 ' + new Date(eta).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' 到达';
+  const cumulative = navCumulative(route.coords);
+  const step = route.steps.find(s => s.type !== 11 && (cumulative[s.way_points?.[0] ?? 0] || 0) >= progress - 35) || route.steps.at(-1);
+  const d = Math.max(0, (cumulative[step?.way_points?.[0] ?? route.coords.length - 1] || 0) - progress);
+  $('nav-distance').textContent = formatDistanceUS(d);
+  $('nav-instruction').textContent = (turnNames[step?.type] || '沿路线行驶') + (step?.name && step.name !== '-' ? ' · ' + step.name : '');
+  $('nav-arrow').textContent = ({ 0:'↰', 1:'↱', 2:'↰', 3:'↱', 4:'↖', 5:'↗', 7:'↻', 8:'↗', 9:'↶', 10:'⚑', 12:'↖', 13:'↗' })[step?.type] || '↑';
+  $('nav-message').textContent = routeBusy ? '已偏离路线，正在重新规划…' : navPlanError || (!current || current.isDemo ? '等待真实 GPS 定位…' : current.accuracy > 50 ? '定位精度较低，请核实位置' : '地图北朝上');
+  const ahead=navAheadAlert(route.coords,progress,allRestrictions(),vehicle);
+  $('nav-ahead').hidden=!ahead;
+  $('nav-ahead').textContent=ahead ? `前方 ${formatDistanceUS(ahead.distance)} ${ahead.text}` : '';
+  $('nav-heights').textContent = $('route-heights').textContent;
+}
+
+let navUserGesture=false;
+map.getContainer().addEventListener('pointerdown',()=>{navUserGesture=true;});
+for (const event of ['pointerup','pointercancel']) window.addEventListener(event,()=>{navUserGesture=false;});
+const pauseNav = ev => {if(navActive && ev.isTrusted) {followState=onMapDrag(followState);syncFollowUI();$('nav-resume').hidden=false;}};
+map.getContainer().addEventListener('wheel',pauseNav,{passive:true});
+map.getContainer().addEventListener('touchmove',pauseNav,{passive:true});
 // Follow button state machine (M2)
 function syncFollowUI() {
   $('follow').textContent = followButtonLabel(followState.mode, followState.following);
 }
 syncFollowUI();
 
-map.on('dragstart', () => {
+map.on('dragstart', ev => {
+  if(navActive && !navUserGesture && !ev.originalEvent) return;
   followState = onMapDrag(followState);
   syncFollowUI();
+  if(navActive) $('nav-resume').hidden=false;
 });
 
-function setPosition(coords, heading = null, accuracy = null, isDemo = false, timestamp = null) {
-  let next = { coords, heading, accuracy, isDemo, timestamp };
+function setPosition(coords, heading = null, accuracy = null, isDemo = false, timestamp = null, speed = null) {
+  let next = { coords, heading, accuracy, isDemo, timestamp, speed };
+  const prior = current;
   if (!isDemo) {
     const previous = current?.isDemo ? null : current;
     next = selectGpsFix(previous, next);
     if (!next || next === previous) return;
     accuracy = next.accuracy;
   }
+  const motion = navMotion(prior?.isDemo ? null : prior, next, navHeading);
+  navHeading = motion.heading; navSpeed = motion.speed;
+  heading = navHeading;
   current = next;
   if (!isDemo) $('gps-notice').hidden = true;
   if (pendingGpsPlan && !isDemo) {
@@ -1012,13 +1146,13 @@ function setPosition(coords, heading = null, accuracy = null, isDemo = false, ti
     }).addTo(map);
     accuracyCircle = L.circle(coords, { radius: accuracy, color: '#2563eb', weight: 1, fillOpacity: 0.08 }).addTo(map);
   }
-  truck.setLatLng(coords);
+  animateTruck(coords, prior);
   truck.getElement()?.querySelector('.truck-pointer')?.style.setProperty('transform', `rotate(${heading || 0}deg)`);
   accuracyCircle.setLatLng(coords).setRadius(accuracy || 0);
   const accFt = Math.round((accuracy || 0) * 3.28084);
   truck.bindTooltip(isDemo ? '演示位置（非 GPS）' : `GPS · 精度 ±${accFt} ft`);
 
-  if (followState.following) {
+  if (!navActive && followState.following) {
     map.setView(coords, Math.max(map.getZoom(), 15), { animate: true });
   }
 
@@ -1073,7 +1207,7 @@ function startGpsWatch(requestOnce = false) {
   }
   followState = { mode: 'gps', following: true };
   syncFollowUI();
-  const success = p => setPosition([p.coords.latitude, p.coords.longitude], p.coords.heading, p.coords.accuracy, false, p.timestamp);
+  const success = p => setPosition([p.coords.latitude, p.coords.longitude], p.coords.heading, p.coords.accuracy, false, p.timestamp, p.coords.speed);
   const failure = err => {
     // A transient timeout must not discard a watch that can deliver a late fix.
     if (err.code === 1) {
@@ -1100,6 +1234,7 @@ function startGpsWatch(requestOnce = false) {
 }
 
 $('follow').onclick = () => {
+  if(navActive) { resumeNav(); return; }
   const { action, next } = onFollowClick(followState);
   if (action === 'recenter_demo' && current) {
     followState = next;
@@ -1611,7 +1746,7 @@ function selectAlternative(index) {
   selectedRoute=index;
   const {coords,steps,safety,f}=choice;
   // Unsafe alternatives may be inspected; they never start GPS navigation.
-  route=safety.safe ? {coords,steps} : null;
+  route=safety.safe ? {coords,steps,summary:f.properties.summary} : null;
   routeLayer.clearLayers();
   routeAlternatives.forEach((r,i)=>{
     if(i!==index) L.polyline(routeDisplayCoords(r.coords,destination),{pane:ROUTE_PANE,renderer:routeRenderer,color:'#93c5fd',weight:3,opacity:0.6,interactive:false,smoothFactor:0}).addTo(routeLayer);
@@ -1626,12 +1761,15 @@ function selectAlternative(index) {
     button.setAttribute('aria-pressed',String(i===index));
     button.onclick=()=>selectAlternative(i); return button;
   }));
+  if(navActive && route) drawRoute();
   renderTurns(steps);
   $('route-heights').replaceChildren(...routeHeightReminders(coords,allRestrictions(),vehicle).map(reminder=>{
     const li=document.createElement('li'); li.textContent=reminder.text; li.className=reminder.blocked?'height-blocked':'height-info';return li;
   }));
   navStep=steps[0]?.type===11 ? 1 : 0; offCount=0; turnSpoken.clear();
   $('stop-nav').hidden=!safety.safe;
+  $('start-nav').hidden=!safety.safe;
+  if(navActive) renderNav();
   const notes=[];
   if(safety.safe) notes.push('已通过本地已知限高与禁行校验（仍不能替代现场路牌及商业卡车导航）');
   else notes.push('已拒绝不安全路线：未启动导航，请调整起终点或使用专业卡车导航核实');
@@ -1683,7 +1821,7 @@ async function planRoute(auto = false) {
     const st = getRouteUnavailableState(false);
     setRouteStatus(st.message, 'unavailable', st.title);
     if (!auto) notify('规划需要 ORS 密钥，请在「更多 → 设置」填写。' + (isStandalone() ? '' : KEY_INSTALL_HINT), { level: 'info' });
-    if (!auto) fitRouteBounds([origin, destination]);
+    if (!auto && !navActive) fitRouteBounds([origin, destination]);
     return;
   }
   const start = auto ? current?.coords : origin;
@@ -1695,8 +1833,13 @@ async function planRoute(auto = false) {
   }
   if (current?.isDemo && auto) return;
 
-  routeAlternatives = []; selectedRoute = recommendedRoute = -1;
-  $('route-options').replaceChildren();
+  const planningNav = navActive; // Response ownership stays with the mode at request start.
+  const failedReroute = () => { if (auto) nextRerouteAt = Date.now() + navRerouteDelay(++rerouteFailures); };
+  if(!planningNav) {
+    routeAlternatives = []; selectedRoute = recommendedRoute = -1;
+    $('route-options').replaceChildren();
+  }
+  navPlanError='';
   const epoch = ++routeEpoch;
   activePlanKey = requestKey();
   routeBusy = true;
@@ -1753,15 +1896,25 @@ async function planRoute(auto = false) {
     if (epoch !== routeEpoch) return;
     routeCache.set(cacheKey,response);
     if(routeCache.size>20) routeCache.delete(routeCache.keys().next().value);
+    if (!safety.safe) failedReroute();
+    else { rerouteFailures = 0; nextRerouteAt = -Infinity; }
+    if(planningNav && !safety.safe) {
+      navPlanError='重新规划未找到安全路线，请停车核实；保留原路线。';
+      setRouteStatus(navPlanError,'blocked');
+      return;
+    }
     routeAlternatives = alternatives;
     recommendedRoute = safety.safe ? alternatives.findIndex(a=>a.f===f) : -1;
     route = null; // A new plan replaces the previous navigation only after validation.
     selectAlternative(recommendedRoute>=0 ? recommendedRoute : 0);
-    if (!auto) fitRouteBounds(coords);
+    if (!auto && !navActive) fitRouteBounds(coords);
   } catch (err) {
     if (epoch === routeEpoch) {
+      failedReroute();
+      if(planningNav) { navPlanError='重新规划失败，请停车核实；保留原路线。'; setRouteStatus(navPlanError,'blocked'); return; }
       route = null;
-      routeLayer.clearLayers();
+      if(!navActive) routeLayer.clearLayers();
+      $('start-nav').hidden = !route;
       $('route-heights').replaceChildren();
       $('turns').replaceChildren();
       $('stop-nav').hidden = true;
@@ -1773,6 +1926,7 @@ async function planRoute(auto = false) {
     renderOSM();
     renderEdits();
     routeBusy = false;
+    if(navActive) renderNav();
     activePlanKey = null;
     setPlanningUi(gpsPlanTimer !== null);
     if (queuedPlan) { queuedPlan = false; queueMicrotask(() => planRoute()); }
@@ -1781,6 +1935,9 @@ async function planRoute(auto = false) {
 
 $('route-btn').onclick = () => planRoute();
 $('stop-nav').onclick = () => stopNavigation();
+$('start-nav').onclick = enterNavMode;
+$('exit-nav').onclick = () => exitNavMode();
+$('nav-resume').onclick = resumeNav;
 
 const turnNames = {
   0: '左转', 1: '右转', 2: '急左转', 3: '急右转', 4: '稍向左转', 5: '稍向右转',
@@ -1789,23 +1946,37 @@ const turnNames = {
 
 function updateNavigation() {
   if (!route || !current) return;
+  renderNav();
   const { coords, steps } = route;
   const p = current.coords;
   const nearest = nearLine(p, coords);
-  if (nearest.distance > 75) {
+  if (!navActive) {
+    // Preserve the original follow-mode threshold, cooldown and demo early return.
+    if (nearest.distance > 75) {
+      offCount++;
+      if (offCount >= 3 && Date.now() - lastReroute > 60000 && !routeBusy && !current.isDemo) {
+        lastReroute = Date.now();
+        planRoute(true);
+      }
+      return;
+    }
+    offCount = 0;
+  } else if (nearest.distance > 50 && !current.isDemo) {
+    if (!(current.accuracy <= 50)) return;
     offCount++;
-    if (offCount >= 3 && Date.now() - lastReroute > 60000 && !routeBusy && !current.isDemo) {
+    if (offCount >= 3 && Date.now() - lastReroute >= 20000 && Date.now() >= nextRerouteAt && !routeBusy && !current.isDemo) {
       lastReroute = Date.now();
+      reroutes++;
+      $('nav-message').textContent='已偏离路线，正在重新规划…';
       planRoute(true);
     }
     return;
-  } else {
+  } else if (current.isDemo || current.accuracy <= 50) {
     offCount = 0;
   }
 
   const progress = routeProgress(p, coords);
-  const cumulative = [0];
-  for (let i = 1; i < coords.length; i++) cumulative.push(cumulative[i - 1] + distance(coords[i - 1], coords[i]));
+  const cumulative = navCumulative(coords);
   while (navStep < steps.length - 1 && (cumulative[steps[navStep].way_points?.[0] ?? 0] + 35) < progress) navStep++;
   if (navStep >= steps.length) return;
 

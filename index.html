@@ -18,6 +18,13 @@
   <section class="map-shell" aria-label="限行地图">
     <div id="map"></div>
     <div id="map-disclaimer">数据来自 OpenStreetMap，可能不全，没标不代表能过</div>
+    <section id="nav-banner" aria-label="导航指引" hidden>
+      <div class="nav-instruction"><span id="nav-arrow" aria-hidden="true">↑</span><div><strong id="nav-distance"></strong><div id="nav-instruction"></div></div></div>
+      <p id="nav-message" role="status"></p>
+      <div id="nav-ahead" role="alert" hidden></div><div id="nav-heights"></div>
+    </section>
+    <button id="nav-resume" type="button" hidden>回到导航</button>
+    <section id="nav-bottom" aria-label="导航行程" hidden><div><strong id="nav-remaining"></strong><div id="nav-eta"></div></div><button id="exit-nav" type="button">退出导航</button><p id="nav-web-note">网页导航：锁屏或切到别的 App 会停止定位，请保持屏幕常亮、App 在前台</p></section>
     <div class="map-chrome">
     <div class="search-dock">
       <button id="menu-open" aria-label="更多工具" aria-expanded="false" aria-controls="tools-menu">☰</button>
@@ -44,6 +51,7 @@
       <button id="cancel-pick" type="button" hidden>✕ 取消选点</button>
     </div>
   <section id="tab-route" class="route-card" aria-label="路线规划"><div class="route-heading"><span>↗ 卡车路线</span><output id="destination" aria-label="已选目的地">先搜索目的地</output></div>      <button id="route-btn" type="button" class="primary">规划卡车路线</button>
+      <button id="start-nav" type="button" class="primary" hidden>开始导航</button>
       <button id="stop-nav" type="button" hidden>结束导航</button>
       <div id="route-status" class="notice" role="status">
         <strong class="route-banner-title" hidden></strong>

@@ -32,8 +32,9 @@ ACCEPT_URL=https://example.com/la-truck-map/ npm run acceptance:live
 | 7 内置钥匙免设置 | 空白用户无需填钥匙便能规划；本地验证请求带认证，线上要求真实 ORS 返回 200 和路线几何。 |
 | 8 限行标注 | 真实快照 z14 无标签和限行，z15–17 标签 1–30 个、格式正确、无重叠且不越界；真实车辆表单改高重即时变色；弹窗含本车和通行结论；两种手机高度主屏提示可见且不挡操作。 |
 | 9 备选路线 | 一次请求三条、去重、默认高重、安全推荐、危险标红；点选刷新蓝线/转向/限高；缓存及车辆变更；400 仅降级一次；小屏按钮可点、无抖动。 |
+| 10 导航模式 | 显式开始、10 次跟随定位、16/17 速度缩放、灰蓝粗线、中文转向与 ETA、拖动暂停恢复、20 秒偏离重算、前方限行、常亮及退出保持地图大小；截图 10-nav-*.png。 |
 
-新增 8、9 项先于功能实现编写；旧版 v1-20 缺少 `.restriction-label`、`#map-disclaimer`、`#route-options`，必定无法通过新检查。沙箱禁止启动 Chromium，因此实际红/绿浏览器执行由宿主完成。第 9 项拦截 ORS，覆盖 A/B 安全、C 低桥受阻及重复 B；同条件重规划使用缓存。第 5 项的失败/悬挂请求改用不同终点，保证仍真实测试网络错误路径，不会命中成功缓存。第 10 项保留给下一批导航模式。
+新增 8、9 项先于功能实现编写；旧版 v1-20 缺少 `.restriction-label`、`#map-disclaimer`、`#route-options`，必定无法通过新检查。沙箱禁止启动 Chromium，因此实际红/绿浏览器执行由宿主完成。第 9 项拦截 ORS，覆盖 A/B 安全、C 低桥受阻及重复 B；同条件重规划使用缓存。第 5 项的失败/悬挂请求改用不同终点，保证仍真实测试网络错误路径，不会命中成功缓存。第 10 项使用模拟 ORS/GPS，本地与线上运行相同脚本。
 
 `acceptance/geocode-cases.json` 的 `truth` 区分 verified 与 census-only；两者都验收，报告保留该标记。录制文件按 Photon、Pelias、Nominatim、Census 四个服务分组，每个键是规范化的 `服务:查询`（小写、合并空白，包含应用发出的 `, CA` 变体），值仅为响应数据；Census 去掉 JSONP 包装后保存 JSON 对象。宿主需重新录制全部 25 个文件，旧文件缺少 Census 时直接失败。
 
@@ -67,3 +68,25 @@ GitHub 在 main 推送、PR、手动运行时做本地检查；手动及每周�
 ## labels fix
 
 第 8 项在两个真实快照中心 z15–17 均检查：限重匹配 `限重 \d+(\.\d)? t / [\d,]+ lbs`；同一 OSM 要素最多一张；不同 way 仅在 name 或 ref 相同且非空、文案相同时要求中心间距至少 160 px。独立点位和限高 pill 不因同文案被抑制，仍须无碰撞并遵守 30 张上限；标签完整避开搜索框、数据状态、缩放控件、路线卡及浮动按钮的实际矩形。第二中心 33.92,-118.21（390×844）每级仍须至少一张限高/限重标签。吨数 ≥10 取整数，<10 留一位并去掉 .0；换算磅数四舍五入到百位，来源 lbs 保留原值。实际限行比较继续使用原精度。
+
+## Batch 2 导航模式（第 10 项）
+
+第 10 项先于导航实现加入默认验收（1–10），`--only 10` 可单独运行。改动前 `index.html` 无 `#start-nav`，第 10 项等待该入口必然失败；沙箱只执行了该前置条件的静态红灯验证，未启动 Chromium，不能把它记为浏览器红灯或绿灯。
+
+本地、线上均使用固定 ORS 转向（含左右转及路名）和 `__gps` / `__gpsCallback`。正常定位间隔 1050 ms；通过测试内包装 `Date.now()` 并增加 `window.__clockOffset` 21000 ms 验证 20 秒后的第二次重算，不改生产时钟。第 10 项仅在测试路由中向 app.js 响应末尾追加限行 fixture 适配器，用于模拟规划完成后观察到的低桥；生产文件没有该写入口。GPS、ORS、常亮均为模拟，线上本项不消耗真实 ORS 配额。
+
+覆盖：显式开始；10 次慢速跟随及高速 16 级；同缩放每帧平移、每 fix 有效相机更新且不重复 setView；灰线至少两点且长度 >50m、灰蓝接合 ≤1m / 白描边；中文路名转向、英制距离与 ETA；拖动暂停恢复居中；粗精度不重算且保留偏离计数、50m 精度边界计入；第三次偏离请求、20 秒内抑制、20 秒后再次请求；失败 60/120 秒退避；沿途 2 km 内低桥红色数值及范围外不显示；常亮请求、系统释放后前台重获、退出释放及不支持子例；390×664（含34px底部安全区）车标中心命中地图/车标且不被覆盖、顶底栏≤130/84px；5 次定位布局稳定；退出保留路线且地图大小相同。
+
+宿主运行：
+
+```bash
+npm test
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright" npm run test:browser
+node acceptance/run.mjs --only 10 --strict --json test-results/batch2-nav.json
+npm run acceptance -- --strict
+node acceptance/run.mjs --target live --only 10 --strict --url https://wxb3527830-cmyk.github.io/la-truck-map/ --json test-results/batch2-nav-live.json
+```
+
+线上命令须在宿主另行发布后执行。截图输出 `test-results/acceptance/10-nav-{following,alert,paused,rerouted}.png`。修复轮已实际运行本地浏览器与导航验收，截图含 `10-nav-664-safe-{0,34}.png`。未发布；sw.js 由宿主处理。
+
+第 10 项的 `__acceptRestrictions` 仅测试用：由测试浏览器拦截 app.js 临时追加，生产代码不提供此入口，Service Worker 在测试中禁用。

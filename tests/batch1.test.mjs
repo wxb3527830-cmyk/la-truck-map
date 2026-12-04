@@ -60,10 +60,11 @@ test('cache key reuses nearby origin but separates destination and vehicle',()=>
   assert.equal(buildRoutePlan(a,b,{...v,length:20},[]).body.options.profile_params.restrictions.length,20);
   assert.notEqual(routeCacheKey(a,b,v),routeCacheKey(a,[34.07,b[1]],v));
 });
-test('acceptance numbering includes 8 and 9 by default and explicitly',()=>{
-  assert.deepEqual(parseArgs([]).only,[1,2,3,4,5,6,7,8,9]);
+test('acceptance numbering includes 1–10 by default and explicitly',()=>{
+  assert.deepEqual(parseArgs([]).only,[1,2,3,4,5,6,7,8,9,10]);
   assert.deepEqual(parseArgs(['--only','8,9']).only,[8,9]);
-  assert.throws(()=>parseArgs(['--only','10']));
+  assert.deepEqual(parseArgs(['--only','10']).only,[10]);
+  assert.throws(()=>parseArgs(['--only','11']));
 });
 // Exercise actual request code using mock responses; no browser or credentials.
 const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
@@ -118,7 +119,7 @@ test('actual alternative selection updates style, reminders and turns; unsafe re
   const safe=feature([[-118.24,34.05],[-118.245,34.055],[-118.236,34.06]]);
   const bad=feature([[-118.24,34.05],[-118.238,34.055],[-118.236,34.06]]);
   const c=vm.createContext({$,routeAlternatives:[{f:safe,coords:[[34.05,-118.24],[34.055,-118.245],[34.06,-118.236]],steps:[{instruction:'B',type:11}],safety:{safe:true,warnings:[{}],turnaroundWarnings:['核实掉头空间']}},{f:bad,coords:[[34.05,-118.24],[34.055,-118.238],[34.06,-118.236]],steps:[{instruction:'C',type:11}],safety:{safe:false,blocking:[{restriction:{kind:'height',value:3.6576}}]}}],
-    selectedRoute:-1,recommendedRoute:0,route:null,destination:[34.06,-118.236],routeRenderer:{},ROUTE_PANE:'plannedRoutePane',
+    navActive:false,selectedRoute:-1,recommendedRoute:0,route:null,destination:[34.06,-118.236],routeRenderer:{},ROUTE_PANE:'plannedRoutePane',
     routeLayer:{clearLayers(){lines.length=0;}},L:{polyline(coords,style){lines.push({coords,style});return {addTo(){}};}},
     routeDisplayCoords:(coords)=>coords,plannedRouteStyles:()=>({casing:{color:'#fff'},line:{color:'#2563eb'}}),routeCardSummary,
     document:{createElement:()=>({setAttribute(k,v){this[k]=v;}})},allRestrictions:()=>[],vehicle:vehicleFromForm(),

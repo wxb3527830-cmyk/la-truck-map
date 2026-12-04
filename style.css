@@ -730,3 +730,39 @@ aside#tools-menu { position:absolute; top:var(--search-top); left:var(--edge-lef
 .route-option.unsafe { color:#dc2626; background:#fff7f7; }
 .route-card:has(#route-options:not(:empty)) { height:38vh; max-height:38vh; }
 @media(max-height:480px) { .route-card:has(#route-options:not(:empty)) { height:36vh; max-height:36vh; } }
+
+/* Navigation overlays never resize the fixed map shell. */
+.nav-mode .map-chrome, .nav-mode .bottom-chrome, .nav-mode footer,
+.nav-mode .leaflet-control-zoom { visibility:hidden; pointer-events:none; }
+#nav-banner, #nav-bottom, #nav-resume { position:absolute; z-index:1150; }
+#nav-banner { top:calc(12px + env(safe-area-inset-top)); left:var(--edge-left); right:var(--edge-right); height:174px; padding:14px 18px; border-radius:20px; color:white; background:#174ea6; box-shadow:0 3px 16px #0003; overflow:auto; }
+.nav-instruction { display:flex; gap:14px; align-items:center; height:80px; }
+#nav-arrow { font-size:44px; width:48px; flex:none; text-align:center; }
+#nav-distance { font-size:27px; }
+#nav-instruction { font-size:18px; line-height:1.3; max-height:48px; overflow:auto; }
+#nav-message { height:22px; margin:2px 0; font-size:13px; }
+#nav-heights { max-height:36px; overflow:auto; background:#fff3cd; color:#713f12; border-radius:8px; font-size:13px; }
+#nav-heights:empty { display:none; }
+#nav-bottom { bottom:calc(12px + env(safe-area-inset-bottom)); left:var(--edge-left); right:var(--edge-right); height:100px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 18px; border-radius:22px; background:white; box-shadow:0 2px 16px #0003; }
+#nav-remaining { font-size:24px; color:#174ea6; }
+#nav-eta { font-size:14px; }
+#exit-nav { background:#b91c1c; color:white; min-height:48px; }
+#nav-resume { right:var(--edge-right); bottom:calc(130px + env(safe-area-inset-bottom)); background:#174ea6; color:white; min-height:48px; border-radius:24px; }
+#start-nav { width:100%; min-height:52px; margin-top:8px; font-size:18px; background:#174ea6; }
+#nav-banner[hidden], #nav-bottom[hidden], #nav-resume[hidden] { display:none; }
+.nav-mode .alert-box { top:calc(198px + env(safe-area-inset-top)); }
+
+/* Includes padding in the measured overlay limits; safe inset can be injected in tests. */
+#nav-banner { box-sizing:border-box; height:130px; padding:8px 12px; overflow:hidden; }
+.nav-instruction { height:58px; gap:10px; }
+#nav-arrow { font-size:36px; }
+#nav-distance { font-size:23px; }
+#nav-instruction { font-size:16px; max-height:22px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+#nav-message { height:18px; margin:0; font-size:12px; }
+#nav-heights { display:none; }
+#nav-ahead { background:#b91c1c; color:#fff; font-weight:700; height:28px; line-height:24px; border-radius:6px; padding:2px 5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#nav-bottom { box-sizing:border-box; height:84px; padding:10px 12px; bottom:calc(12px + var(--nav-safe-bottom, env(safe-area-inset-bottom))); }
+#nav-web-note { display:none; }
+#nav-resume { bottom:calc(108px + var(--nav-safe-bottom, env(safe-area-inset-bottom))); }
+.nav-mode #map-disclaimer { bottom:calc(97px + var(--nav-safe-bottom, env(safe-area-inset-bottom))); }
+.nav-mode .alert-box { top:calc(150px + env(safe-area-inset-top)); }

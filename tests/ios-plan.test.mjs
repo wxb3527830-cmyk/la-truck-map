@@ -3,7 +3,7 @@ import { dedupeRouteAlternatives, routeCardSummary, routeCacheKey, createRouteCr
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {GPS_OPTIONS, selectGpsFix, buildRoutePlan, validateRouteSafety, routeHeightReminders, plannedRouteStyles, routeDisplayCoords} from '../core.js';
+import {navMotion, navRerouteDelay, GPS_OPTIONS, selectGpsFix, buildRoutePlan, validateRouteSafety, routeHeightReminders, plannedRouteStyles, routeDisplayCoords} from '../core.js';
 
 // Exercise the actual application functions without a browser. The full browser
 // suite additionally checks layout, click dispatch, ORS responses and screenshots.
@@ -25,7 +25,8 @@ function harness({missing=false, busy=false}={}) {
   };
   const context=vm.createContext({
     $,navigator:{geolocation:missing?undefined:geo},window:{isSecureContext:true},
-    GPS_OPTIONS,selectGpsFix,clearTimeout:id=>timers.delete(id),
+    GPS_OPTIONS,selectGpsFix,navMotion,navHeading:0,navSpeed:0,navActive:false,navRerouteDelay,rerouteFailures:0,nextRerouteAt:-Infinity,
+    animateTruck(coords){context.truck.setLatLng(coords);},renderNav(){},drawRoute(){},clearTimeout:id=>timers.delete(id),
     setTimeout:(fn,ms)=>{const id=++sequence;timers.set(id,{fn,ms});return id;},
     queueMicrotask:fn=>queued.push(fn),syncFollowUI(){},
     setRouteStatus(text,mode){context.status={text,mode};},
@@ -259,4 +260,51 @@ test('all unsafe alternatives remain inspectable, cache rejection and cap focuse
   assert.match(h.$('route-options').children[0].textContent,/不推荐/);
   assert.equal(h.$('stop-nav').hidden,true);
   await c.planRoute();assert.equal(h.calls.length,2,'cached unsafe plan must not retry');
+});
+
+
+test('navigation reroute rejects all unsafe candidates and retains original safe guidance',async()=>{
+  const h=routingHarness(),c=h.context;c.origin=[34.05,-118.24];
+  const first=c.planRoute();h.release(0);await first;
+  const original=c.route,choices=c.routeAlternatives;
+  c.navActive=true;c.current={coords:[34.05,-118.24],accuracy:10,isDemo:false};
+  c.allRestrictions=()=>[{coords:[[34.055,-118.24]],tags:{},restrictions:[{kind:'height',value:3.6576,raw:'12 ft'}]}];
+  c.requestOrsRoute=async body=>[{geometry:{coordinates:body.coordinates},properties:{segments:[{steps:[]}],summary:{distance:1000,duration:120}}}];
+  await c.planRoute(true);
+  assert.equal(c.route,original);assert.equal(c.routeAlternatives,choices);assert.equal(c.navActive,true);
+  assert.match(c.navPlanError,/未找到安全路线/);
+});
+test('navigation network failure preserves route and exposes a visible error state',async()=>{
+  const h=routingHarness(),c=h.context;c.origin=[34.05,-118.24];
+  const first=c.planRoute();h.release(0);await first;
+  const original=c.route;c.navActive=true;c.current={coords:[34.05,-118.24],isDemo:false};
+  c.requestOrsRoute=async()=>{throw Error('simulated unavailable');};
+  await c.planRoute(true);
+  assert.equal(c.route,original);assert.equal(c.navActive,true);assert.match(c.navPlanError,/重新规划失败/);
+});
+
+test('failed reroutes back off 60/120/240/300 seconds; safe success resets failures',async()=>{
+  const h=routingHarness(),c=h.context;c.origin=[34.05,-118.24];
+  const first=c.planRoute();h.release(0);await first;
+  c.navActive=true;c.current={coords:[34.05,-118.24],isDemo:false};
+  c.requestOrsRoute=async()=>{throw Error('unavailable');};
+  for(const [index,delay] of [60000,120000,240000,300000,300000].entries()) {
+    const before=Date.now();await c.planRoute(true);
+    assert.equal(c.rerouteFailures,index+1);
+    assert.ok(c.nextRerouteAt>=before+delay && c.nextRerouteAt<=Date.now()+delay);
+  }
+  c.requestOrsRoute=async body=>[{geometry:{coordinates:body.coordinates},properties:{segments:[],summary:{distance:1000,duration:120}}}];
+  await c.planRoute(true);assert.equal(c.rerouteFailures,0);assert.equal(c.nextRerouteAt,-Infinity);
+});
+test('unsafe response arriving after exit retains the original route and alternatives',async()=>{
+  const h=routingHarness(),c=h.context;c.origin=[34.05,-118.24];
+  const first=c.planRoute();h.release(0);await first;
+  const original=c.route,choices=c.routeAlternatives;
+  c.navActive=true;c.current={coords:[34.05,-118.24],isDemo:false};
+  c.allRestrictions=()=>[{coords:[[34.055,-118.24]],restrictions:[{kind:'ban'}]}];
+  let release;
+  const response=new Promise(resolve=>{release=resolve;});
+  c.requestOrsRoute=async body=>{await response;return [{geometry:{coordinates:body.coordinates},properties:{segments:[],summary:{distance:1000,duration:120}}}];};
+  const pending=c.planRoute(true);c.navActive=false;release();await pending;
+  assert.equal(c.route,original);assert.equal(c.routeAlternatives,choices);assert.equal(c.rerouteFailures,1);
 });

@@ -31,8 +31,8 @@ export function checkLabelLayout(result, minLabels = 1) {
   }
 }
 
-export const titles = ['地址定位准确度', '限高判断', '路线不消失', '缩放与红色', '搜索框与规划键', '画面不抖', '内置钥匙免设置', '限行标注', '备选路线'];
-export const budgets = [110000, 35000, 18000, 18000, 45000, 20000, 40000, 45000, 45000];
+export const titles = ['地址定位准确度', '限高判断', '路线不消失', '缩放与红色', '搜索框与规划键', '画面不抖', '内置钥匙免设置', '限行标注', '备选路线', '导航模式'];
+export const budgets = [110000, 35000, 18000, 18000, 45000, 20000, 40000, 45000, 45000, 65000];
 export function makeChecks(browser, base, options, track) {
   const session = async opts => {
     ensure(!options.signal?.aborted, '本项检查已超时');
@@ -409,6 +409,169 @@ export function makeChecks(browser, base, options, track) {
       await u.page.waitForFunction(()=>!document.querySelector('#route-status').classList.contains('route-loading'));
       ensure(unsafeRequests===count,'重复危险规划未命中缓存'); await u.context.close();
       return '单请求/去重/默认高重/安全推荐/切换几何提醒转向/缓存/改车失效/400 降级/小屏无抖动通过';
+    },
+    async () => {
+      // Always mocked on local AND live; check 7 owns real ORS verification.
+      const s = await session({ directions: async (r, body, state) => {
+        if(state.calls>1) await new Promise(resolve=>setTimeout(resolve,700));
+        const [a,b]=body.coordinates;
+        return r.fulfill({json:{features:[{type:'Feature',geometry:{type:'LineString',coordinates:[a,[a[0],(a[1]+b[1])/2],b]},properties:{summary:{distance:1700,duration:200},segments:[{steps:[{type:11,name:'Start Road',way_points:[0,1]},{type:0,name:'Left Road',way_points:[1,2]},{type:1,name:'Right Road',way_points:[2,2]}]}]}}]}});
+      }, gps: { ...GPS, latitude:34.05, longitude:-118.24, speed:8, heading:0 }, dest:[-118.24,34.09], clearance:'30 ft' });
+      await s.context.route('**/app.js', async r => {
+        const response=await r.fetch();
+        const body=await response.text();
+        await r.fulfill({response,body:body+`\nwindow.__acceptRestrictions = items => {features=items;recomputeOverrides();renderNav();};`});
+      });
+      await s.context.addInitScript(()=>{
+        window.__wake={requests:0,releases:0};
+        Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{async request(kind){if(kind!=='screen') throw Error();window.__wake.requests++;let released=false,onrelease;const lock={addEventListener(type,fn){if(type==='release')onrelease=fn;},async release(){if(released)return;released=true;window.__wake.releases++;onrelease?.();}};window.__wake.lock=lock;return lock;}}});
+        const realNow=Date.now.bind(Date);window.__clockOffset=0;Date.now=()=>realNow()+window.__clockOffset;
+      });
+      await s.ready();
+      await s.page.locator('#follow').click();
+      await s.page.waitForFunction(()=>Boolean(window.__gpsCallback && document.querySelector('.truck-icon')));
+      await search(s.page);
+      await s.page.locator('#search-results button').first().click();
+      await s.page.waitForFunction(() => !document.querySelector('#start-nav').hidden && !document.querySelector('#route-status').classList.contains('route-loading'));
+      ensure(!await s.page.evaluate(() => window.__nav?.active), '规划后不应自动导航');
+      const beforeMap = await s.page.locator('#map').boundingBox();
+      await s.page.evaluate(()=>{const m=window.__truckMap,original=m.setView,pan=m._rawPanBy;window.__cameraCalls=0;window.__panCalls=0;window.__moveEnds=0;m.on('moveend',()=>window.__moveEnds++);m.setView=function(...args){window.__cameraCalls++;return original.apply(this,args);};m._rawPanBy=function(...args){window.__panCalls++;return pan.apply(this,args);};});
+      await s.page.locator('#start-nav').click();
+      await s.page.waitForFunction(() => window.__nav.active);
+      ensure(/左转|右转|直行|环岛|终点|出发|靠左|靠右/.test(await s.page.locator('#nav-instruction').innerText()), '缺少中文转向');
+      ensure(/ft|mi/.test(await s.page.locator('#nav-distance').innerText()), '缺少英制转向距离');
+      ensure(/ft|mi/.test(await s.page.locator('#nav-remaining').innerText()) && /预计.*到达/.test(await s.page.locator('#nav-eta').innerText()), '缺少剩余距离或 ETA');
+      ensure(await s.page.locator('#exit-nav').innerText() === '退出导航', '缺少退出导航');
+      const fix = async (latitude, longitude=-118.24, accuracy=10, speed=8) => {
+        await s.page.evaluate(({latitude,longitude,accuracy,speed}) => {
+          window.__gps = {...window.__gps,latitude,longitude,accuracy,speed,heading:0};
+          window.__gpsCallback({coords:window.__gps,timestamp:Date.now()});
+        }, {latitude,longitude,accuracy,speed});
+        await s.page.waitForTimeout(1050);
+      };
+      const clearTruck = async () => {
+        const layout=await s.page.evaluate(()=>{
+          const e=document.querySelector('.truck-icon'),r=e.getBoundingClientRect(),y=r.y+r.height/2;
+          const top=document.querySelector('#nav-banner').getBoundingClientRect(),bottom=document.querySelector('#nav-bottom').getBoundingClientRect();
+          const hit=document.elementFromPoint(r.x+r.width/2,y);
+          return {hit:!!hit && (e.contains(hit) || hit.closest('#map')!==null),y,top:top.bottom,bottom:bottom.top,topHeight:top.height,bottomHeight:bottom.height};
+        });
+        ensure(layout.hit,'车标中心被覆盖层遮挡');
+        ensure(layout.topHeight<=130 && layout.bottomHeight<=84,'导航栏超过高度上限');
+        ensure(Math.abs(layout.y-(layout.top+(layout.bottom-layout.top)*2/3))<=1.5,'车标没有位于可见带下三分之一');
+        ensure(layout.y+21<layout.bottom,'车标底部被底栏遮挡');
+      };
+      for (const safe of [0,34]) {
+        await s.page.setViewportSize({width:390,height:664});
+        await s.page.evaluate(safe=>{document.querySelector('main').style.setProperty('--nav-safe-bottom',safe+'px');document.querySelector('#nav-resume').click();},safe);
+        await clearTruck();await screenshot(s.page,`10-nav-664-safe-${safe}`);
+      }
+      await s.page.setViewportSize({width:390,height:844});
+      await s.page.evaluate(()=>{document.querySelector('main').style.removeProperty('--nav-safe-bottom');document.querySelector('#nav-resume').click();});
+      // invalidateSize debounces the resize moveend by 200ms; finish that before counting GPS animation events.
+      await s.page.waitForTimeout(350);
+      const boxes = [], selectors = ['#nav-banner','#nav-bottom','#map'];
+      for (let i=1;i<=10;i++) {
+        const cameraBefore=await s.page.evaluate(()=>({views:window.__cameraCalls,pans:window.__panCalls,ends:window.__moveEnds}));
+        await fix(34.05+i*0.00009);
+        const cameraAfter=await s.page.evaluate(()=>({views:window.__cameraCalls,pans:window.__panCalls,ends:window.__moveEnds}));
+        ensure(cameraAfter.views===cameraBefore.views && cameraAfter.pans-cameraBefore.pans>1 && cameraAfter.ends-cameraBefore.ends===1 && cameraAfter.pans-cameraBefore.pans<=120, `同缩放定位应多帧平移、不重复 setView，且每次动画仅一次 moveend（样本 ${i}: setView=${cameraAfter.views-cameraBefore.views}, pan=${cameraAfter.pans-cameraBefore.pans}, moveend=${cameraAfter.ends-cameraBefore.ends}）`);
+        await clearTruck();
+        const state = await s.page.evaluate(selectors => {
+          const map = window.__truckMap, box = document.querySelector('.truck-icon').getBoundingClientRect(), rect = document.querySelector('#map').getBoundingClientRect();
+          return { following:window.__nav.following, zoom:window.__nav.zoom, x:(box.x+box.width/2-rect.x)/rect.width, y:(box.y+box.height/2-rect.y)/rect.height,
+            boxes:selectors.map(sel => { const r=document.querySelector(sel).getBoundingClientRect();return [r.x,r.y,r.width,r.height]; }) };
+        }, selectors);
+        ensure(state.following && state.zoom===17, '跟随状态或导航缩放错误');
+        ensure(state.x>=0.35 && state.x<=0.65 && state.y>=0.55 && state.y<=0.85, '车辆没有稳定处于下半部中央');
+        if (i<=5) boxes.push(state.boxes);
+      }
+      boxes[0].forEach((b,i) => b.forEach((v,j) => ensure(boxes.every(sample=>Math.abs(sample[i][j]-v)<=1), '导航覆盖层或地图漂移超过 1 px')));
+      const traveled=await s.page.evaluate(()=>{
+        const layers=Object.values(window.__truckMap._layers);
+        const gray=layers.find(l=>l.options?.color==='#9ca3af')?.getLatLngs();
+        const blue=layers.find(l=>l.options?.color==='#2563eb' && l.options.weight===9)?.getLatLngs();
+        return {count:gray?.length || 0,length:gray?.slice(1).reduce((sum,p,i)=>sum+p.distanceTo(gray[i]),0) || 0,gap:gray?.length && blue?.length ? gray.at(-1).distanceTo(blue[0]) : Infinity};
+      });
+      ensure(traveled.count>=2 && traveled.length>50 && traveled.gap<=1,'灰线必须有至少两点、超过50m并与蓝线相接');
+      ensure(await s.page.evaluate(()=>window.__wake.requests===1), '未请求屏幕常亮');
+      ensure(await s.page.evaluate(()=>Object.values(window.__truckMap._layers).some(l=>l.options?.color==='#2563eb' && l.options.weight>=8) && Object.values(window.__truckMap._layers).some(l=>['#fff','#ffffff'].includes(l.options?.color) && l.options.weight>=13)), '蓝线或白色描边不够粗');
+      // Newly observed restriction after planning; fixture adapter updates data without replacing the selected safe route.
+      const alertFixture = latitude => s.page.evaluate(latitude=>{
+        window.__acceptRestrictions([{id:'nav-low-bridge',coords:[[latitude,-118.24]],tags:{},restrictions:[{kind:'height',key:'maxheight',value:3.6576,raw:'12 ft'}]}]);
+      },latitude);
+      // Mock route spans 4 km so both sides of the 2 km boundary are on-route.
+      await alertFixture(34.064);
+      ensure(await s.page.locator('#nav-ahead').isVisible() && /前方.*(?:mi|ft).*限高 12'0"/.test(await s.page.locator('#nav-ahead').innerText()), '2 km 内缺少红色限高数值提醒');
+      ensure(await s.page.locator('#nav-ahead').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(185, 28, 28)'), '前方限行提醒未标红');
+      await screenshot(s.page,'10-nav-alert');
+      await alertFixture(34.0734);
+      ensure(await s.page.locator('#nav-ahead').isHidden(), '2 km 外仍显示前方提醒');
+      await s.page.evaluate(()=>window.__acceptRestrictions([]));
+      await s.page.evaluate(async()=>{await window.__wake.lock.release();document.dispatchEvent(new Event('visibilitychange'));});
+      await s.page.waitForFunction(()=>window.__wake.requests===2);
+      await screenshot(s.page,'10-nav-following');
+      const mapBox = await s.page.locator('#map').boundingBox();
+      await s.page.mouse.move(mapBox.x+195,mapBox.y+400); await s.page.mouse.down();
+      await s.page.mouse.move(mapBox.x+275,mapBox.y+450,{steps:12}); await s.page.mouse.up();
+      await s.page.waitForFunction(()=>!window.__nav.following);
+      ensure(await s.page.locator('#nav-resume').isVisible(), '拖动后缺少回到导航');
+      await screenshot(s.page,'10-nav-paused');
+      await s.page.locator('#nav-resume').click();
+      ensure(await s.page.evaluate(()=>{const m=window.__truckMap;const layer=Object.values(m._layers).find(l=>l.getElement?.()?.classList.contains('truck-icon'));const p=m.latLngToContainerPoint(layer.getLatLng()),size=m.getSize();return window.__nav.following && [16,17].includes(window.__nav.zoom) && p.x/size.x>=.35 && p.x/size.x<=.65 && p.y/size.y>=.55 && p.y/size.y<=.85;}), '未恢复缩放和下方居中跟随');
+      await fix(34.05095,-118.24,10,30);
+      ensure(await s.page.evaluate(()=>window.__nav.zoom===16 && window.__nav.following), '高速未缩放到 16');
+      await fix(34.071,-118.24);
+      ensure(/右转/.test(await s.page.locator('#nav-instruction').innerText()),'走过左转后提示未切换为右转');
+      const before = s.state.calls;
+      // Allow the existing GPS-quality filter to accept a fresh coarse reading.
+      await s.page.evaluate(()=>{window.__clockOffset+=6000;});
+      // Coarse fixes must not contribute to the deviation streak.
+      for(let i=0;i<3;i++) await fix(34.051,-118.2416,60);
+      ensure(s.state.calls===before, '精度大于 50 m 触发重算');
+      await fix(34.051,-118.2416,50);
+      ensure(await s.page.evaluate(()=>window.__nav.offRouteCount===1),'50m 精度应计入一次偏离');
+      await fix(34.051,-118.2416,60);
+      ensure(await s.page.evaluate(()=>window.__nav.offRouteCount===1),'低精度应保留偏离计数');
+      for(let i=1;i<3;i++) {
+        await s.page.evaluate(()=>{window.__gps={...window.__gps,latitude:34.051,longitude:-118.2416,accuracy:50};window.__gpsCallback({coords:window.__gps,timestamp:Date.now()});});
+        if(i<2) { await s.page.waitForTimeout(1050); ensure(s.state.calls===before,'未满三次提前重算'); }
+      }
+      await s.page.waitForFunction(()=>document.querySelector('#nav-message').textContent.includes('已偏离路线，正在重新规划'));
+      await s.page.waitForFunction(()=>!document.querySelector('#route-status').classList.contains('route-loading'));
+      ensure(s.state.calls === before+1, '偏离三次后未恰好重算一次');
+      ensure(await s.page.evaluate(()=>window.__nav.active && window.__nav.reroutes===1), '重算退出导航或计数错误');
+      for(let i=0;i<4;i++) await fix(34.051,-118.2432);
+      ensure(s.state.calls===before+1, '20 秒内重复重算');
+      await s.page.evaluate(()=>{window.__clockOffset+=21000;});
+      for(let i=0;i<3;i++) await fix(34.051,-118.2432);
+      ensure(s.state.calls===before+2, '20 秒后未允许再次偏离重算');
+      s.state.mode='500';
+      await s.page.evaluate(()=>{window.__clockOffset+=21000;});
+      for(let i=0;i<3;i++) await fix(34.051,-118.245);
+      await s.page.waitForFunction(()=>document.querySelector('#nav-message').textContent.includes('重新规划失败'));
+      const failed=s.state.calls;
+      await s.page.evaluate(()=>{window.__clockOffset+=21000;});
+      for(let i=0;i<3;i++) await fix(34.051,-118.245);
+      ensure(s.state.calls===failed,'失败60秒退避内重复发请求');
+      await s.page.evaluate(()=>{window.__clockOffset+=40000;});
+      await fix(34.051,-118.245);
+      ensure(s.state.calls===failed+1,'60秒后未允许重试');
+      await s.page.evaluate(()=>{window.__clockOffset+=61000;});
+      await fix(34.051,-118.245);
+      ensure(s.state.calls===failed+1,'第二次失败120秒退避内重复请求');
+      await screenshot(s.page,'10-nav-rerouted');
+      await s.page.locator('#exit-nav').click();
+      ensure(await s.page.evaluate(()=>!window.__nav.active && window.__wake.releases===2), '退出或释放常亮失败');
+      ensure(await s.page.locator('#nav-banner').isHidden() && await s.page.locator('#nav-bottom').isHidden(), '退出后覆盖层仍显示');
+      const afterMap=await s.page.locator('#map').boundingBox();
+      ensure(Object.keys(beforeMap).every(k=>Math.abs(beforeMap[k]-afterMap[k])<=1), '进出导航改变地图大小');
+      await s.page.evaluate(()=>{delete navigator.wakeLock;});
+      const errors=[];s.page.on('pageerror',()=>errors.push(true));
+      await s.page.locator('#start-nav').click();await s.page.locator('#exit-nav').click();
+      ensure(errors.length===0,'不支持常亮时发生异常');
+      ensure(await s.page.locator('.leaflet-plannedRoute-pane svg path[stroke="#2563eb"]').count()>0, '退出后路线未保留');
+      return '10 次 GPS 下方居中跟随；转向/ETA、灰蓝分段、暂停恢复、单次重算和稳定布局通过';
     },
   ];
 }

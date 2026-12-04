@@ -2603,3 +2603,125 @@ export function createRouteCredentialIdentity() {
 export function routeCacheKey(origin, destination, vehicle, credentialIdentity = '') {
   return JSON.stringify([origin.map(v=>Math.round(v*1000)),destination,vehicle,credentialIdentity]);
 }
+
+// Driving helpers use metres, seconds and m/s (35 / 45 mph hysteresis).
+export function navZoom(speed, previous = 17) {
+  if (speed > 20.1168) return 16;
+  if (speed < 15.6464) return 17;
+  return previous === 16 ? 16 : 17;
+}
+export function navMotion(previous, next, lastHeading = 0) {
+  const elapsed = previous ? (next.timestamp - previous.timestamp) / 1000 : 0;
+  const moved = previous ? distance(previous.coords, next.coords) : 0;
+  const speed = Number.isFinite(next.speed) && next.speed >= 0 ? next.speed : elapsed > 0 ? moved / elapsed : 0;
+  const heading = Number.isFinite(next.heading) && next.heading >= 0 && next.heading < 360 && speed > 1
+    ? next.heading : moved >= 5 ? bearing(previous.coords, next.coords) : lastHeading;
+  return { speed, heading };
+}
+export function splitRouteAtProgress(coords, progress) {
+  if (!coords.length) return { traveled: [], remaining: [], total: 0 };
+  let total = 0, split = null, index = 1;
+  for (let i = 1; i < coords.length; i++) {
+    const length = distance(coords[i - 1], coords[i]);
+    if (!split && progress <= total + length) {
+      const t = length ? Math.max(0, Math.min(1, (progress - total) / length)) : 0;
+      split = coords[i - 1].map((v, j) => v + (coords[i][j] - v) * t); index = i;
+    }
+    total += length;
+  }
+  if (!split) { split = coords.at(-1); index = coords.length - 1; }
+  return { traveled: [...coords.slice(0, index), split], remaining: [split, ...coords.slice(index)], total };
+}
+export function navEta(duration, total, remaining, now = Date.now()) {
+  const seconds = total > 0 ? Math.max(0, duration || 0) * Math.max(0, Math.min(1, remaining / total)) : 0;
+  return now + seconds * 1000;
+}
+
+// Read-only visible band, relative to the map: truck at its lower third.
+export function navOffsetCenter(pixel, height, top = 0, bottom = height) {
+  const target = top + (bottom - top) * 2 / 3;
+  return {x:pixel.x, y:pixel.y + height / 2 - target};
+}
+// Route/feature geometry is replaced when edited; identity caches release old geometry.
+const navDistanceCache = new WeakMap();
+const navBoundsCache = new WeakMap();
+export function navCumulative(coords) {
+  let cumulative = navDistanceCache.get(coords);
+  if (!cumulative) {
+    cumulative = [0];
+    for (let i = 1; i < coords.length; i++) cumulative.push(cumulative[i-1] + distance(coords[i-1], coords[i]));
+    navDistanceCache.set(coords, cumulative);
+  }
+  return cumulative;
+}
+function navBounds(coords) {
+  let box = navBoundsCache.get(coords);
+  if (!box) {
+    box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [lat, lon] of coords) {
+      box[0] = Math.min(box[0], lat); box[1] = Math.min(box[1], lon);
+      box[2] = Math.max(box[2], lat); box[3] = Math.max(box[3], lon);
+    }
+    navBoundsCache.set(coords, box);
+  }
+  return box;
+}
+export function navRerouteDelay(failures) {
+  return failures > 0 ? Math.min(300000, 60000 * 2 ** Math.min(3, failures - 1)) : 20000;
+}
+// Only intersect the next 2 km. Feature bounds are computed once before filtering.
+export function navAheadAlert(coords, progress, features, vehicle) {
+  const cumulative = navCumulative(coords), section = [];
+  const end = progress + 2000;
+  for (let i = 1; i < coords.length; i++) {
+    const start = cumulative[i-1], stop = cumulative[i];
+    if (stop <= progress) continue;
+    if (start > end) break;
+    const at = meters => coords[i-1].map((v,j) => v + (coords[i][j]-v) * Math.max(0,Math.min(1,(meters-start)/(stop-start || 1))));
+    if (!section.length) section.push(at(progress));
+    section.push(at(end));
+    if (stop >= end) break;
+  }
+  if (section.length < 2) return null;
+  const box = navBounds(section), latPad = 50 / 111000;
+  const lonPad = latPad / Math.max(.01, Math.cos(Math.max(Math.abs(box[0]),Math.abs(box[2])) * Math.PI / 180));
+  let best = null;
+  for (const f of features) {
+    if (!f.coords?.length) continue;
+    const bounds = navBounds(f.coords);
+    if (bounds[0] > box[2]+latPad || bounds[2] < box[0]-latPad || bounds[1] > box[3]+lonPad || bounds[3] < box[1]-lonPad) continue;
+    const restrictions = (f.restrictions || []).filter(r=>relevant(r,vehicle));
+    if (!restrictions.length) continue;
+    const points = [...f.coords];
+    for(let i=1;i<section.length;i++) {
+      for(let j=1;j<f.coords.length;j++) {
+        const a=section[i-1],b=section[i],c=f.coords[j-1],d=f.coords[j];
+        const dx=b[1]-a[1],dy=b[0]-a[0],ex=d[1]-c[1],ey=d[0]-c[0];
+        const den=dx*ey-dy*ex;
+        if(Math.abs(den)<1e-15) continue;
+        const t=((c[1]-a[1])*ey-(c[0]-a[0])*ex)/den;
+        const u=((c[1]-a[1])*dy-(c[0]-a[0])*dx)/den;
+        if(t>=0 && t<=1 && u>=0 && u<=1) points.push([a[0]+dy*t,a[1]+dx*t]);
+      }
+    }
+    if(f.coords.length>1) for(const p of section) {
+      const n=nearLine(p,f.coords); if(n.distance<=50) points.push(n.point);
+    }
+    for(const p of points) {
+      const nearest = nearLine(p,section);
+      if(nearest.distance>50) continue;
+      // Reject points beyond the clipped endpoints; projection would otherwise
+      // clamp an out-of-window restriction into the 2km window.
+      const first=section[0],last=section.at(-1),kx=Math.cos(p[0]*Math.PI/180)**2;
+      const dot=(a,b,q)=>(q[0]-a[0])*(b[0]-a[0])+(q[1]-a[1])*(b[1]-a[1])*kx;
+      const at=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<1e-12;
+      if(at(nearest.point,first) && dot(first,section[1],p)<0) continue;
+      if(at(nearest.point,last) && dot(last,section.at(-2),p)<0) continue;
+      const ahead=routeProgress(p,section);
+      if(ahead<0 || ahead>2000 || best && ahead>=best.distance) continue;
+      const restriction=restrictions.find(r=>restrictionValueText(r)) || restrictions[0];
+      best={distance:ahead,restriction,text:restrictionValueText(restriction) || label(restriction)};
+    }
+  }
+  return best;
+}
