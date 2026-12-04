@@ -106,7 +106,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396347415
+        "timestamp": 1796399185747
       },
       "type": "FeatureCollection",
       "features": [
@@ -197,5 +197,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:4000 e jurupa st, ontario, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "4000 E Jurupa St, Ontario, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "L",
+              "tigerLineId": "144735090"
+            },
+            "coordinates": {
+              "x": -117.564992230188,
+              "y": 34.048146994003
+            },
+            "addressComponents": {
+              "zip": "91761",
+              "streetName": "JURUPA",
+              "preType": "",
+              "city": "ONTARIO",
+              "preDirection": "E",
+              "suffixDirection": "",
+              "fromAddress": "4098",
+              "state": "CA",
+              "suffixType": "ST",
+              "toAddress": "3900",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "4000 E JURUPA ST, ONTARIO, CA, 91761"
+          }
+        ]
+      }
+    }
   }
 }

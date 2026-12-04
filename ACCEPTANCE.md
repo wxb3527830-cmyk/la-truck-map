@@ -19,7 +19,7 @@ node acceptance/run.mjs --only 2,3 --json test-results/height-route.json
 ACCEPT_URL=https://example.com/la-truck-map/ npm run acceptance:live
 ```
 
-线上默认检查公开地图；`--url` 可覆盖地址。`--live-geocode` 使用真实 Photon、Nominatim、Pelias；只有线上第 7 项使用真实 ORS 路线，其余路线和底图固定；第 4 项拦截为本地真实限行快照及 truck-ok 数据，底图瓦片不加载。地址服务零结果且有网络错误或限流时跳过；已有候选但定位错误仍失败。Census 按浏览器缺少 CORS 的情况中止。Nominatim 串行请求间隔至少 1.1 秒，地址之间也暂停。钥匙由网页自行使用，脚本不保存或输出钥匙、请求头、网络追踪。
+线上默认检查公开地图；`--url` 可覆盖地址。`--live-geocode` 使用真实 Photon、Nominatim、Pelias 和 Census；Census 通过 JSONP 脚本调用，使用一次性回调并在 7 秒内超时清理，无需代理或账户。只有线上第 7 项使用真实 ORS 路线，其余路线和底图固定；第 4 项拦截为本地真实限行快照及 truck-ok 数据，底图瓦片不加载。地址服务零结果且有网络错误或限流时跳过；已有候选但定位错误仍失败。Census 故障时，依赖 Census 的地址在非严格模式下标为跳过；线上严格模式第 1 项明确报错失败。Nominatim 串行请求间隔至少 1.1 秒，地址之间也暂停。钥匙由网页自行使用，脚本不保存或输出钥匙、请求头、网络追踪。
 
 | 项目 | 通过条件 |
 | --- | --- |
@@ -31,9 +31,9 @@ ACCEPT_URL=https://example.com/la-truck-map/ npm run acceptance:live
 | 6 画面不抖 | 进入导航后静止和更新 GPS 各约 4 秒、10 次采样，关键元素漂移不超过 1 像素，窗口稳定且不滚动。 |
 | 7 内置钥匙免设置 | 空白用户无需填钥匙便能规划；本地验证请求带认证，线上要求真实 ORS 返回 200 和路线几何。 |
 
-`acceptance/geocode-cases.json` 的 `truth` 区分 verified 与 census-only；两者都验收，报告保留该标记。录制文件按服务分组，每个键是规范化的 `服务:查询`（小写、合并空白，包含应用发出的 `, CA` 变体），值仅为原始响应正文。
+`acceptance/geocode-cases.json` 的 `truth` 区分 verified 与 census-only；两者都验收，报告保留该标记。录制文件按 Photon、Pelias、Nominatim、Census 四个服务分组，每个键是规范化的 `服务:查询`（小写、合并空白，包含应用发出的 `, CA` 变体），值仅为响应数据；Census 去掉 JSONP 包装后保存 JSON 对象。宿主需重新录制全部 25 个文件，旧文件缺少 Census 时直接失败。
 
-`acceptance/known-gaps.json` 现有 4 项已知缺口，原因：12 号有两个同名门牌点；21、22、23 号门牌主要只有 Census 收录，但浏览器无法直接调用 Census（无 CORS）。负责人登记的 `maxMeters` 分别为 600、6500、6500、2200 米。只有超出正常 150 米容差且不超过该项 `maxMeters` 才显示 ⚠；超过缺口上限仍失败。缺文件、脚本异常不算已知缺口；后来通过的地址按正常通过处理。
+`acceptance/known-gaps.json` 仅剩 1 项已知缺口：12 号有两个同名 OSM 门牌点，`maxMeters` 为 600 米。21、22、23 号现通过 Census JSONP 获取门牌，必须符合正常 150 米容差。只有超出正常容差且不超过登记的 `maxMeters` 才显示 ⚠；超过缺口上限仍失败。缺文件、脚本异常不算已知缺口；后来通过的地址按正常通过处理。
 
 终端显示 ✅ 通过、❌ 失败、⏭ 跳过和逐地址结果。默认 JSON 在 `test-results/acceptance-report.json`，失败截图及路线截图在 `test-results/acceptance/`。自定义报告须放在 `test-results/` 或项目以外的 JSON 文件，避免覆盖源码。JSON 含地址偏差、已知缺口、跳过原因、覆盖路径数、红色占比和耗时。默认退出码仅在所有未跳过项通过时为 0，地址跳过超过 2 项仍失败。`--strict` 要求所选项目全部通过（`--only` 未选择的项目不计），并禁止真实地址检查跳过任何地址；发布最终线上验证和 CI 线上任务均启用严格模式。
 

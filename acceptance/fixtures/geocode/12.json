@@ -107,7 +107,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396355236
+        "timestamp": 1796399192450
       },
       "type": "FeatureCollection",
       "features": [
@@ -231,5 +231,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:3950 e airport dr, ontario, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "3950 E Airport Dr, Ontario, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "636516226"
+            },
+            "coordinates": {
+              "x": -117.567311621428,
+              "y": 34.061164443952
+            },
+            "addressComponents": {
+              "zip": "91761",
+              "streetName": "AIRPORT",
+              "preType": "",
+              "city": "ONTARIO",
+              "preDirection": "E",
+              "suffixDirection": "",
+              "fromAddress": "3900",
+              "state": "CA",
+              "suffixType": "DR",
+              "toAddress": "3998",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "3950 E AIRPORT DR, ONTARIO, CA, 91761"
+          }
+        ]
+      }
+    }
   }
 }

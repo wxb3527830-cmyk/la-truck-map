@@ -139,7 +139,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396389628
+        "timestamp": 1796399214434
       },
       "type": "FeatureCollection",
       "features": [
@@ -230,5 +230,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:8500 utica ave, rancho cucamonga, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "8500 Utica Ave, Rancho Cucamonga, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "L",
+              "tigerLineId": "144969685"
+            },
+            "coordinates": {
+              "x": -117.573018068782,
+              "y": 34.099149631079
+            },
+            "addressComponents": {
+              "zip": "91730",
+              "streetName": "UTICA",
+              "preType": "",
+              "city": "RANCHO CUCAMONGA",
+              "preDirection": "",
+              "suffixDirection": "",
+              "fromAddress": "8568",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "8500",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "8500 UTICA AVE, RANCHO CUCAMONGA, CA, 91730"
+          }
+        ]
+      }
+    }
   }
 }

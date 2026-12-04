@@ -105,7 +105,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396331333
+        "timestamp": 1796399169557
       },
       "type": "FeatureCollection",
       "features": [
@@ -235,5 +235,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:1600 e olympic blvd, los angeles, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "1600 E Olympic Blvd, Los Angeles, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "141620512"
+            },
+            "coordinates": {
+              "x": -118.241834580663,
+              "y": 34.029979974114
+            },
+            "addressComponents": {
+              "zip": "90021",
+              "streetName": "OLYMPIC",
+              "preType": "",
+              "city": "LOS ANGELES",
+              "preDirection": "E",
+              "suffixDirection": "",
+              "fromAddress": "1600",
+              "state": "CA",
+              "suffixType": "BLVD",
+              "toAddress": "1698",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "1600 E OLYMPIC BLVD, LOS ANGELES, CA, 90021"
+          }
+        ]
+      }
+    }
   }
 }

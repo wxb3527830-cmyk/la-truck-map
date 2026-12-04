@@ -2,7 +2,7 @@ import { pinVisibleViewport, isIosInAppBrowser } from './viewport.js';
 import {
   restrictionOverlayContext, restrictionOverlayParts, restrictionOverlayStyle,
   effectiveOrsKey, GPS_OPTIONS, selectGpsFix,
-  BBOX, OVERPASS_FETCH_TIMEOUT_MS, usableOverpassElements, mergeGeocodeResults, geocodeQueries, nominatimFeatures, censusFeatures, isStandalone, keySaveFeedback, KEY_INSTALL_HINT, refreshFailureStatus,
+  BBOX, OVERPASS_FETCH_TIMEOUT_MS, usableOverpassElements, mergeGeocodeResults, geocodeQueries, nominatimFeatures, censusFeatures, censusJsonp, isStandalone, keySaveFeedback, KEY_INSTALL_HINT, refreshFailureStatus,
   OVERPASS_ENDPOINTS,
   buildOverpassQuery,
   overpassTiles,
@@ -1475,7 +1475,7 @@ $('import').onchange = async e => {
   }
 };
 
-// Query providers independently; Census may be blocked by browser CORS.
+// Census uses a bounded, one-shot JSONP request because its JSON endpoint has no CORS.
 $('search-btn').onclick = async () => {
   const q = $('search').value.trim();
   if (q.length < 2) return notify('请输入至少两个字符的地址。', { level: 'info' });
@@ -1486,7 +1486,7 @@ $('search-btn').onclick = async () => {
   try {
     const center = current?.coords || [map.getCenter().lat, map.getCenter().lng];
     const key = `${q.toLowerCase()}|${center.map(n => n.toFixed(2)).join(',')}|${Boolean(getKey())}`;
-    const cache = read('search-cache-v4', {});
+    const cache = read('search-cache-v5', {});
     let results = cache[key];
     if (!results) {
       const json = async (url, headers = {}) => {
@@ -1502,22 +1502,22 @@ $('search-btn').onclick = async () => {
         const nominatim = new URL('https://nominatim.openstreetmap.org/search');
         nominatim.search = new URLSearchParams({ q: text, format: 'jsonv2', addressdetails: 1, countrycodes: 'us', limit: 5 });
         const census = new URL('https://geocoding.geo.census.gov/geocoder/locations/onelineaddress');
-        census.search = new URLSearchParams({ address: text, benchmark: 'Public_AR_Current', format: 'json' });
+        census.search = new URLSearchParams({ address: text, benchmark: 'Public_AR_Current', format: 'jsonp' });
         return [
           json(photon).then(d => ({photon: d.features || []})),
           getKey() ? json(pelias, { Authorization: getKey() }).then(d => ({pelias: d.features || []})) : Promise.resolve({pelias: [], unavailable: true}),
           json(nominatim).then(d => ({nominatim: nominatimFeatures(d)})),
-          json(census).then(d => ({census: censusFeatures(d)})).catch(() => ({census: [], unavailable: true})),
+          censusJsonp(census).then(d => ({census: censusFeatures(d)})).catch(() => ({census: [], unavailable: true})),
         ];
       });
       const providers = await Promise.allSettled(requests);
       if (providers.every(r => r.status === 'rejected' || r.value.unavailable)) throw Error('Geocoding unavailable');
       const features = source => providers.flatMap(r => r.status === 'fulfilled' ? r.value[source] || [] : []);
       results = mergeGeocodeResults(q, features('photon'), features('pelias'), features('nominatim'), features('census'));
-      // Census is optional (often CORS-blocked); require all other providers before caching.
-      if (providers.every(r => r.status === 'fulfilled')) {
+      // A transient Census failure must not freeze weaker results in the cache.
+      if (providers.every(r => r.status === 'fulfilled' && !(r.value.census && r.value.unavailable))) {
         cache[key] = results;
-        write('search-cache-v4', Object.fromEntries(Object.entries(cache).slice(-30)));
+        write('search-cache-v5', Object.fromEntries(Object.entries(cache).slice(-30)));
       }
     }
     $('search-results').replaceChildren();

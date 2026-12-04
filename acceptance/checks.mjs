@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_TRUCK_HEIGHT_M, HEIGHT_MARGIN_M, geocodeQueries } from '../core.js';
-import { ROOT, GPS, CheckError, Skip, ensure, reasonOf, readJSON, haversine, createSession, search, choose, navigation, view, screenshot, nominatimQueue } from './common.mjs';
+import { ROOT, GPS, CheckError, Skip, ensure, reasonOf, readJSON, haversine, createSession, search, choose, navigation, view, screenshot, nominatimQueue, censusScript, parseCensusScript } from './common.mjs';
 
 export const titles = ['地址定位准确度', '限高判断', '路线不消失', '缩放与红色', '搜索框与规划键', '画面不抖', '内置钥匙免设置'];
 export const budgets = [110000, 35000, 18000, 18000, 45000, 20000, 40000];
@@ -29,7 +29,7 @@ export function makeChecks(browser, base, options, track) {
             try { await access(path.join(ROOT, `acceptance/fixtures/geocode/${c.id}.json`)); }
             catch { throw new CheckError('缺少录制数据，请先运行 npm run acceptance:record'); }
             fixture = await readJSON(`acceptance/fixtures/geocode/${c.id}.json`);
-            for (const q of geocodeQueries(c.query)) for (const p of ['photon', 'pelias', 'nominatim']) {
+            for (const q of geocodeQueries(c.query)) for (const p of ['photon', 'pelias', 'nominatim', 'census']) {
               const key = `${p}:${q.trim().replace(/\s+/g, ' ').toLowerCase()}`;
               ensure(Object.hasOwn(fixture[p] || {}, key), '录制数据不完整，请重新运行 npm run acceptance:record');
             }
@@ -38,14 +38,15 @@ export function makeChecks(browser, base, options, track) {
             if (!options.liveGeocode) {
               const body = fixture[p.provider]?.[p.key];
               if (body === undefined) { state.missing.add(p.key); return r.abort(); }
-              return r.fulfill({ json: body });
+              return r.fulfill(p.provider === 'census' ? censusScript(r.request().url(), body) : { json: body });
             }
             const fetch = async () => {
               try {
-                const response = await r.fetch({ timeout: 12000, maxRetries: 0, maxRedirects: 0 });
-                if (!response.ok()) state.providerErrors++;
+                const response = await r.fetch({ timeout: p.provider === 'census' ? 6500 : 12000, maxRetries: 0, maxRedirects: 0 });
+                if (!response.ok()) { state.providerErrors++; if (p.provider === 'census') state.censusErrors = true; }
+                if (response.ok() && p.provider === 'census') parseCensusScript(r.request().url(), await response.text());
                 return await r.fulfill({ response });
-              } catch { state.providerErrors++; return r.abort(); }
+              } catch { state.providerErrors++; if (p.provider === 'census') state.censusErrors = true; return r.abort(); }
             };
             return p.provider === 'nominatim' ? polite(fetch) : fetch();
           }, realConfig: options.liveGeocode });
@@ -55,6 +56,10 @@ export function makeChecks(browser, base, options, track) {
           await s.page.waitForFunction(() => Boolean(window.__gpsCallback));
           await search(s.page, c.query);
           ensure(s.state.missing.size === 0, '请求未命中录制数据，请重新运行 npm run acceptance:record');
+          if (options.liveGeocode && c.truth === 'census-only' && s.state.censusErrors) {
+            if (options.strict) throw new CheckError('Census JSONP 服务不可用，严格模式地址检查失败');
+            throw new Skip('Census JSONP 服务不可用，无法核实 Census-only 地址');
+          }
           const top = s.page.locator('#search-results button').first();
           if (!await top.count()) {
             if (options.liveGeocode && s.state.providerErrors > 0) throw new Skip('服务限流或网络错误，未得到地址结果');

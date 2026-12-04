@@ -77,7 +77,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396312509
+        "timestamp": 1796399156663
       },
       "type": "FeatureCollection",
       "features": [
@@ -164,5 +164,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:13052 jurupa ave, fontana, ca 92337": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "13052 Jurupa Ave, Fontana, CA 92337"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "L",
+              "tigerLineId": "639051373"
+            },
+            "coordinates": {
+              "x": -117.520109658129,
+              "y": 34.046930383383
+            },
+            "addressComponents": {
+              "zip": "92337",
+              "streetName": "JURUPA",
+              "preType": "",
+              "city": "FONTANA",
+              "preDirection": "",
+              "suffixDirection": "",
+              "fromAddress": "12900",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "13098",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "13052 JURUPA AVE, FONTANA, CA, 92337"
+          }
+        ]
+      }
+    }
   }
 }

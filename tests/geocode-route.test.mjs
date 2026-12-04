@@ -26,6 +26,80 @@ test('route uses independent pane above restrictions and preserves exact destina
 });
 
 import {jurupaPhoton,jurupaPelias,jurupaNominatim,jurupaCensus} from './geocode-fixtures.mjs';
+import {censusJsonp} from '../core.js';
+import {providerRequest,censusScript,parseCensusScript} from '../acceptance/common.mjs';
+
+for (const [query, matchedAddress, coords] of [
+  ['17501 E Gale Ave', '17501 E GALE AVE, CITY OF INDUSTRY, CA, 91748', [33.996886,-117.924364]],
+  ['18000 E Gale Ave', '18000 E GALE AVE, CITY OF INDUSTRY, CA, 91748', [33.995106,-117.913034]],
+  ['19140 E Colima Rd', '19140 COLIMA RD, ROWLAND HEIGHTS, CA, 91748', [33.987273,-117.886213]],
+]) {
+  test(`Census exact house wins over missing house numbers: ${query}`,()=>{
+    const census=censusFeatures({result:{addressMatches:[{matchedAddress,coordinates:{x:coords[1],y:coords[0]}}]}});
+    const street=query.includes('Gale')?'Gale Avenue':'Colima Road';
+    for (const q of [query,`${query}, CA`]) {
+      const results=mergeGeocodeResults(q,
+        [f([-117.98,34.02],{name:'Wrong POI',street,osm_key:'amenity'})],
+        [f([-117.96,34.01],{name:'City centroid',layer:'locality'})],[],census);
+      assert.equal(results[0].source,'census');
+      assert.equal(results[0].score,300);
+      assert.deepEqual(results[0].coords,coords);
+      assert.equal(results[0].house,query.split(' ')[0]);
+    }
+  });
+}
+
+const censusUrl='https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=18000+E+Gale+Ave&benchmark=Public_AR_Current';
+test('Census fixture keys normalize address and JSONP wrappers round trip without executing code',()=>{
+  const url=`${censusUrl}&format=jsonp&callback=__censusCb_1_test`;
+  assert.deepEqual(providerRequest(url),{provider:'census',query:'18000 e gale ave',key:'census:18000 e gale ave'});
+  const {body,contentType}=censusScript(url,jurupaCensus);
+  assert.equal(contentType,'application/javascript');
+  assert.deepEqual(parseCensusScript(url,body),jurupaCensus);
+  assert.deepEqual(parseCensusScript(url,`  ${body};\n`),jurupaCensus);
+  for(const invalid of [body.replace('__censusCb_1_test','wrongCallback'), '/**/__censusCb_1_test({})', `${body};evil()`]) {
+    assert.throws(()=>parseCensusScript(url,invalid));
+  }
+});
+function jsonpEnvironment() {
+  const win={}, scripts=[];
+  const doc={createElement(tag){
+    assert.equal(tag,'script');
+    return {remove(){this.removed=true;}};
+  },head:{append(script){scripts.push(script);}}};
+  return {win,doc,scripts};
+}
+test('Census JSONP uses unique one-shot callbacks, validates data and cleans scripts',async()=>{
+  const {win,doc,scripts}=jsonpEnvironment();
+  const a=censusJsonp(censusUrl,7000,doc,win), b=censusJsonp(censusUrl,7000,doc,win);
+  const names=scripts.map(s=>new URL(s.src).searchParams.get('callback'));
+  assert.notEqual(names[0],names[1]);
+  for(const [i,s] of scripts.entries()) {
+    const u=new URL(s.src);
+    assert.equal(u.searchParams.get('format'),'jsonp');
+    assert.equal(u.searchParams.get('address'),'18000 E Gale Ave');
+    assert.match(names[i],/^__censusCb_\d+_[a-z0-9]+$/);
+  }
+  win[names[0]](jurupaCensus);
+  assert.equal(await a,jurupaCensus);
+  const invalid=assert.rejects(b,/missing addressMatches/);
+  win[names[1]]({result:{addressMatches:{}}});
+  await invalid;
+  assert.deepEqual(Object.keys(win),[]);
+  assert.ok(scripts.every(s=>s.removed));
+});
+test('Census JSONP errors and timeout reject and remove global callback and script',async()=>{
+  for(const kind of ['error','timeout','append']) {
+    const {win,doc,scripts}=jsonpEnvironment();
+    if(kind==='append')doc.head.append=()=>{throw Error('append failed');};
+    const p=censusJsonp(censusUrl,kind==='timeout'?5:7000,doc,win);
+    const rejected=assert.rejects(p,/Census unavailable/);
+    if(kind==='error')scripts[0].onerror();
+    await rejected;
+    assert.deepEqual(Object.keys(win),[]);
+    assert.ok(scripts.every(s=>s.removed));
+  }
+});
 test('Jurupa bare query ranks the Fontana house above live Photon wrong-house and POI results',()=>{
   for(const [pelias,nom,census] of [[jurupaPelias,[],[]],[[],nominatimFeatures(jurupaNominatim),[]],[[],[],censusFeatures(jurupaCensus)]]) {
     const results=mergeGeocodeResults('13052 Jurupa Ave',jurupaPhoton,pelias,nom,census);

@@ -103,7 +103,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396531617
+        "timestamp": 1796399230121
       },
       "type": "FeatureCollection",
       "features": [
@@ -230,5 +230,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:10700 oleander ave, fontana, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "10700 Oleander Ave, Fontana, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "640048734"
+            },
+            "coordinates": {
+              "x": -117.448739164257,
+              "y": 34.059418261267
+            },
+            "addressComponents": {
+              "zip": "92337",
+              "streetName": "OLEANDER",
+              "preType": "",
+              "city": "FONTANA",
+              "preDirection": "",
+              "suffixDirection": "",
+              "fromAddress": "10656",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "10898",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "10700 OLEANDER AVE, FONTANA, CA, 92337"
+          }
+        ]
+      }
+    }
   }
 }

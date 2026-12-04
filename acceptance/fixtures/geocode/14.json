@@ -105,7 +105,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396362927
+        "timestamp": 1796399198732
       },
       "type": "FeatureCollection",
       "features": [
@@ -195,5 +195,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:14000 central ave, chino, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "14000 Central Ave, Chino, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "649802299"
+            },
+            "coordinates": {
+              "x": -117.689122974463,
+              "y": 33.999430475055
+            },
+            "addressComponents": {
+              "zip": "91710",
+              "streetName": "CENTRAL",
+              "preType": "",
+              "city": "CHINO",
+              "preDirection": "",
+              "suffixDirection": "",
+              "fromAddress": "13800",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "14020",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "14000 CENTRAL AVE, CHINO, CA, 91710"
+          }
+        ]
+      }
+    }
   }
 }

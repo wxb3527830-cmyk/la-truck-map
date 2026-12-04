@@ -153,7 +153,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396536697
+        "timestamp": 1796399232608
       },
       "type": "FeatureCollection",
       "features": [
@@ -386,5 +386,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:100 citadel dr, commerce, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "100 Citadel Dr, Commerce, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "641509614"
+            },
+            "coordinates": {
+              "x": -118.152921844034,
+              "y": 34.00481001384
+            },
+            "addressComponents": {
+              "zip": "90040",
+              "streetName": "CITADEL",
+              "preType": "",
+              "city": "COMMERCE",
+              "preDirection": "",
+              "suffixDirection": "",
+              "fromAddress": "100",
+              "state": "CA",
+              "suffixType": "DR",
+              "toAddress": "698",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "100 CITADEL DR, COMMERCE, CA, 90040"
+          }
+        ]
+      }
+    }
   }
 }

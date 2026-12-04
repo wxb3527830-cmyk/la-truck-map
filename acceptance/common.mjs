@@ -31,15 +31,30 @@ export function providerRequest(raw) {
   const u = new URL(raw);
   const provider = u.origin === 'https://photon.komoot.io' && /^\/api\/?$/.test(u.pathname) ? 'photon'
     : u.origin === 'https://nominatim.openstreetmap.org' && u.pathname === '/search' ? 'nominatim'
-    : u.origin === 'https://api.heigit.org' && u.pathname === '/pelias/v1/search' ? 'pelias' : null;
+    : u.origin === 'https://api.heigit.org' && u.pathname === '/pelias/v1/search' ? 'pelias'
+    : u.origin === 'https://geocoding.geo.census.gov' && u.pathname === '/geocoder/locations/onelineaddress' ? 'census' : null;
   if (!provider) return null;
-  const query = (u.searchParams.get(provider === 'pelias' ? 'text' : 'q') || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const query = (u.searchParams.get(provider === 'census' ? 'address' : provider === 'pelias' ? 'text' : 'q') || '').trim().replace(/\s+/g, ' ').toLowerCase();
   return { provider, query, key: `${provider}:${query}` };
 }
 export function haversine(a, b) {
   const rad = n => n * Math.PI / 180;
   const x = Math.sin(rad(b[0] - a[0]) / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(rad(b[1] - a[1]) / 2) ** 2;
   return 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+export function censusScript(raw, json) {
+  const callback = new URL(raw).searchParams.get('callback');
+  ensure(/^__censusCb_\d+_[a-z0-9]+$/.test(callback || ''), 'Census JSONP 回调格式无效');
+  return { contentType: 'application/javascript', body: `/**/${callback}(${JSON.stringify(json)})` };
+}
+export function parseCensusScript(raw, text) {
+  const callback = new URL(raw).searchParams.get('callback');
+  const prefix = `/**/${callback}(`;
+  text = text.trim();
+  ensure(text.startsWith(prefix) && /\);?$/.test(text), 'Census JSONP 响应格式无效');
+  const data = JSON.parse(text.slice(prefix.length).replace(/\);?$/, ''));
+  ensure(data && typeof data === 'object' && Array.isArray(data.result?.addressMatches), 'Census JSONP 响应缺少地址数组');
+  return data;
 }
 async function listening(port) {
   return new Promise(resolve => {
@@ -123,9 +138,9 @@ export async function createSession(browser, base, opts = {}) {
     const req = route.request(), u = new URL(req.url()), p = providerRequest(req.url());
     if (p) {
       if (opts.provider) return opts.provider(route, p, state);
+      if (p.provider === 'census') return route.fulfill(censusScript(req.url(), { result: { addressMatches: [] } }));
       return route.fulfill({ json: p.provider === 'nominatim' ? [] : mockGeocode(opts.dest || DEST) });
     }
-    if (u.hostname === 'geocoding.geo.census.gov') return route.abort();
     if (u.origin === 'https://api.heigit.org' && u.pathname.startsWith('/openrouteservice/v2/directions/')) {
       state.calls++;
       // This boolean is the only request-header information retained.

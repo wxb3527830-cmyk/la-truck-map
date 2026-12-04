@@ -2294,12 +2294,39 @@ export function nominatimFeatures(rows = []) {
     name: r.name, label: r.display_name, type: r.addresstype || r.type,
   }}));
 }
+let censusCallbackCounter = 0;
+export function censusJsonp(url, timeoutMs = 7000, doc = globalThis.document, win = globalThis.window) {
+  return new Promise((resolve, reject) => {
+    const name = `__censusCb_${++censusCallbackCounter}_${Math.random().toString(36).slice(2)}`;
+    const script = doc.createElement('script');
+    const cleanup = () => {
+      clearTimeout(timer);
+      delete win[name];
+      script.remove();
+    };
+    const fail = () => { cleanup(); reject(Error('Census unavailable')); };
+    const timer = setTimeout(fail, timeoutMs);
+    win[name] = data => {
+      cleanup();
+      if (!data || typeof data !== 'object' || !Array.isArray(data.result?.addressMatches)) {
+        reject(Error('Census payload missing addressMatches'));
+      } else resolve(data);
+    };
+    const src = new URL(url);
+    src.searchParams.set('format', 'jsonp');
+    src.searchParams.set('callback', name);
+    script.src = src.href;
+    script.onerror = fail;
+    try { doc.head.append(script); } catch { fail(); }
+  });
+}
 export function censusFeatures(data) {
   return (data?.result?.addressMatches || []).map(r => {
     const a = r.addressComponents || {};
     return {geometry: {type: 'Point', coordinates: [r.coordinates?.x, r.coordinates?.y]}, properties: {
       housenumber: r.matchedAddress?.match(/^\d+[a-z]?(?:-\d+)?\b/i)?.[0],
-      street: [a.preDirection, a.preType, a.streetName, a.suffixType, a.suffixDirection].filter(Boolean).join(' '),
+      street: [a.preDirection, a.preType, a.streetName, a.suffixType, a.suffixDirection].filter(Boolean).join(' ')
+        || r.matchedAddress?.split(',')[0].replace(/^\d+[a-z]?(?:-\d+)?\s+/i, ''),
       city: a.city, state: a.state, postcode: a.zip, label: r.matchedAddress, layer: 'address',
     }};
   });

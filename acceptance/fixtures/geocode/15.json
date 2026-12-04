@@ -75,7 +75,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396366728
+        "timestamp": 1796399201543
       },
       "type": "FeatureCollection",
       "features": [
@@ -166,5 +166,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:6500 e slauson ave, commerce, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "6500 E Slauson Ave, Commerce, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "241244828"
+            },
+            "coordinates": {
+              "x": -118.144086777046,
+              "y": 33.983191804188
+            },
+            "addressComponents": {
+              "zip": "90040",
+              "streetName": "SLAUSON",
+              "preType": "",
+              "city": "COMMERCE",
+              "preDirection": "E",
+              "suffixDirection": "",
+              "fromAddress": "6300",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "6798",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "6500 E SLAUSON AVE, COMMERCE, CA, 90040"
+          }
+        ]
+      }
+    }
   }
 }

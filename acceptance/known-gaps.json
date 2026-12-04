@@ -3,20 +3,5 @@
     "id": 12,
     "reason": "OSM 有两个 3950 E Airport Dr 点，Nominatim 把偏 413 米的那个排第一；两个都是真数据",
     "maxMeters": 600
-  },
-  {
-    "id": 21,
-    "reason": "HeiGIT/Photon/Nominatim 都没有这个门牌；只有美国人口普查局(Census)有，但它不支持浏览器直接调用（无 CORS）",
-    "maxMeters": 6500
-  },
-  {
-    "id": 22,
-    "reason": "同上：City of Industry 仓库区门牌，只有 Census 有",
-    "maxMeters": 6500
-  },
-  {
-    "id": 23,
-    "reason": "同上：Rowland Heights 门牌，只有 Census 有（其它服务偏 1.7 公里）",
-    "maxMeters": 2200
   }
 ]

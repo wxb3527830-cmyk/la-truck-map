@@ -1,6 +1,6 @@
 import { mkdir, writeFile, rename } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, ensure, reasonOf, readJSON, baseServer, launchBrowser, createSession, search, delay, nominatimQueue } from './common.mjs';
+import { ROOT, ensure, reasonOf, readJSON, baseServer, launchBrowser, createSession, search, delay, nominatimQueue, parseCensusScript } from './common.mjs';
 import { parseArgs } from './run.mjs';
 import { geocodeQueries } from '../core.js';
 
@@ -15,14 +15,18 @@ async function main() {
   try {
     server = await baseServer(options); browser = await launchBrowser();
     for (const c of cases) {
-      const fixture = { photon: {}, pelias: {}, nominatim: {} }; let errors = 0, s;
+      const fixture = { photon: {}, pelias: {}, nominatim: {}, census: {} }; let errors = 0, s;
       try {
         s = await createSession(browser, server.url, { realConfig: true, provider: async (r, p) => {
           const fetch = async () => {
             try {
               // route.fetch passes through the app's request; only the parsed body is saved.
               const response = await r.fetch({ timeout: 12000, maxRetries: 0, maxRedirects: 0 });
-              if (response.ok()) fixture[p.provider][p.key] = await response.json(); else errors++;
+              if (response.ok()) {
+                if (p.provider === 'census') {
+                  fixture.census[p.key] = parseCensusScript(r.request().url(), await response.text());
+                } else fixture[p.provider][p.key] = await response.json();
+              } else errors++;
               await r.fulfill({ response });
             } catch { errors++; await r.abort().catch(() => {}); }
           };
@@ -32,7 +36,7 @@ async function main() {
         await s.page.waitForFunction(() => Boolean(window.__gpsCallback));
         await search(s.page, c.query);
         ensure(!errors, '部分地址请求失败，本次不覆盖录制文件');
-        for (const q of geocodeQueries(c.query)) for (const p of ['photon', 'pelias', 'nominatim']) {
+        for (const q of geocodeQueries(c.query)) for (const p of ['photon', 'pelias', 'nominatim', 'census']) {
           ensure(Object.hasOwn(fixture[p], `${p}:${q.trim().replace(/\s+/g, ' ').toLowerCase()}`), '地址请求不完整，本次不覆盖录制文件');
         }
         const file = path.join(dir, `${c.id}.json`), temporary = `${file}.${process.pid}.tmp`;

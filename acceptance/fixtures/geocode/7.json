@@ -107,7 +107,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396337779
+        "timestamp": 1796399176728
       },
       "type": "FeatureCollection",
       "features": [
@@ -240,5 +240,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:555 w temple st, los angeles, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "555 W Temple St, Los Angeles, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "141618064"
+            },
+            "coordinates": {
+              "x": -118.245953097111,
+              "y": 34.057806593564
+            },
+            "addressComponents": {
+              "zip": "90012",
+              "streetName": "TEMPLE",
+              "preType": "",
+              "city": "LOS ANGELES",
+              "preDirection": "W",
+              "suffixDirection": "",
+              "fromAddress": "401",
+              "state": "CA",
+              "suffixType": "ST",
+              "toAddress": "599",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "555 W TEMPLE ST, LOS ANGELES, CA, 90012"
+          }
+        ]
+      }
+    }
   }
 }

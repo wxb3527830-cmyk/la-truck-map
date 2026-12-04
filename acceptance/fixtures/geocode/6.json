@@ -238,7 +238,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396656199
+        "timestamp": 1796399173278
       },
       "type": "FeatureCollection",
       "features": [
@@ -370,5 +370,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:111 s grand ave, los angeles, ca 90012": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "111 S Grand Ave, Los Angeles, CA 90012"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "141617261"
+            },
+            "coordinates": {
+              "x": -118.24895895936,
+              "y": 34.055566316333
+            },
+            "addressComponents": {
+              "zip": "90012",
+              "streetName": "GRAND",
+              "preType": "",
+              "city": "LOS ANGELES",
+              "preDirection": "S",
+              "suffixDirection": "",
+              "fromAddress": "101",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "199",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "111 S GRAND AVE, LOS ANGELES, CA, 90012"
+          }
+        ]
+      }
+    }
   }
 }

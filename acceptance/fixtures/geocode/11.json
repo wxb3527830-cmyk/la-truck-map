@@ -75,7 +75,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396351386
+        "timestamp": 1796399188930
       },
       "type": "FeatureCollection",
       "features": [
@@ -165,5 +165,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:2150 s haven ave, ontario, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "2150 S Haven Ave, Ontario, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "144735062"
+            },
+            "coordinates": {
+              "x": -117.575938108852,
+              "y": 34.034373180421
+            },
+            "addressComponents": {
+              "zip": "91761",
+              "streetName": "HAVEN",
+              "preType": "",
+              "city": "ONTARIO",
+              "preDirection": "S",
+              "suffixDirection": "",
+              "fromAddress": "1900",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "2198",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "2150 S HAVEN AVE, ONTARIO, CA, 91761"
+          }
+        ]
+      }
+    }
   }
 }

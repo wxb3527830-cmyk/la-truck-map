@@ -127,7 +127,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396412064
+        "timestamp": 1796399226974
       },
       "type": "FeatureCollection",
       "features": [
@@ -184,5 +184,49 @@
   },
   "nominatim": {
     "nominatim:19140 e colima rd, rowland heights, ca": []
+  },
+  "census": {
+    "census:19140 e colima rd, rowland heights, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "19140 E Colima Rd, Rowland Heights, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "640424855"
+            },
+            "coordinates": {
+              "x": -117.88621342254,
+              "y": 33.987272707576
+            },
+            "addressComponents": {
+              "zip": "91748",
+              "streetName": "COLIMA",
+              "preType": "",
+              "city": "ROWLAND HEIGHTS",
+              "preDirection": "",
+              "suffixDirection": "",
+              "fromAddress": "19120",
+              "state": "CA",
+              "suffixType": "RD",
+              "toAddress": "19144",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "19140 COLIMA RD, ROWLAND HEIGHTS, CA, 91748"
+          }
+        ]
+      }
+    }
   }
 }

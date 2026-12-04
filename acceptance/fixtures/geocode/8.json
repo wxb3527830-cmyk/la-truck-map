@@ -372,7 +372,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396340566
+        "timestamp": 1796399179468
       },
       "type": "FeatureCollection",
       "features": [
@@ -536,5 +536,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:1200 n spring st, los angeles, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "1200 N Spring St, Los Angeles, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "141618278"
+            },
+            "coordinates": {
+              "x": -118.234071702437,
+              "y": 34.065700947152
+            },
+            "addressComponents": {
+              "zip": "90012",
+              "streetName": "SPRING",
+              "preType": "",
+              "city": "LOS ANGELES",
+              "preDirection": "N",
+              "suffixDirection": "",
+              "fromAddress": "1200",
+              "state": "CA",
+              "suffixType": "ST",
+              "toAddress": "1298",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "1200 N SPRING ST, LOS ANGELES, CA, 90012"
+          }
+        ]
+      }
+    }
   }
 }

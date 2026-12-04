@@ -98,7 +98,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396344500
+        "timestamp": 1796399182936
       },
       "type": "FeatureCollection",
       "features": [
@@ -256,5 +256,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:2000 e 7th st, los angeles, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "2000 E 7th St, Los Angeles, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "141620936"
+            },
+            "coordinates": {
+              "x": -118.232213640574,
+              "y": 34.034536085763
+            },
+            "addressComponents": {
+              "zip": "90021",
+              "streetName": "7TH",
+              "preType": "",
+              "city": "LOS ANGELES",
+              "preDirection": "E",
+              "suffixDirection": "",
+              "fromAddress": "2000",
+              "state": "CA",
+              "suffixType": "ST",
+              "toAddress": "2058",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "2000 E 7TH ST, LOS ANGELES, CA, 90021"
+          }
+        ]
+      }
+    }
   }
 }

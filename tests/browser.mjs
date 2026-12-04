@@ -1,4 +1,4 @@
-import {jurupaPhoton,jurupaPelias,jurupaNominatim} from './geocode-fixtures.mjs';
+import {jurupaPhoton,jurupaPelias,jurupaNominatim,jurupaCensus} from './geocode-fixtures.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve('.playwright');
@@ -35,8 +35,13 @@ async function setup({savedProfile,clearanceFeet,overlayFixture=false,mobile=fal
     return r.fulfill({json:jurupa&&q.endsWith(', CA')?jurupaNominatim:[]});
   });
   await context.route('https://geocoding.geo.census.gov/**',r=>{
-    geocodeRequests.push(['census',new URL(r.request().url()).searchParams.get('address')]);
-    return r.abort('failed'); // Real browser behavior when Census omits CORS headers.
+    const u=new URL(r.request().url());
+    geocodeRequests.push(['census',u.searchParams.get('address')]);
+    assert.equal(r.request().resourceType(),'script');
+    assert.equal(u.searchParams.get('format'),'jsonp');
+    assert.match(u.searchParams.get('callback'),/^__censusCb_\d+_[a-z0-9]+$/);
+    if(allGeocodeFailure||geocodeFailure)return r.abort('failed');
+    return r.fulfill({contentType:'application/javascript',body:`/**/${u.searchParams.get('callback')}(${JSON.stringify(jurupa?jurupaCensus:{result:{addressMatches:[]}})})`});
   });
   await context.route('https://photon.komoot.io/**',r=>allGeocodeFailure?r.abort():r.fulfill({json:{features:(jurupa?jurupaPhoton:photon.features).filter(f=>!peliasOnly||!f.properties.housenumber).map(f=>!jurupa&&f.properties.housenumber?{...f,geometry:{type:'Point',coordinates:destinationPoint}}:f)}}));
   await context.route('https://api.heigit.org/pelias/v1/search**',r=>{
@@ -133,12 +138,12 @@ try {
     const labels=await j.page.locator('#search-results .result span').allTextContents();
     assert.ok(labels.length>=3&&labels.length<=5);assert.match(labels[0],/13052.*Jurupa.*Fontana/);
     for(const source of ['pelias','nominatim','census'])for(const q of ['13052 Jurupa Ave','13052 Jurupa Ave, CA'])assert.ok(j.geocodeRequests.some(r=>r[0]===source&&r[1]===q));
-    if(!geocodeFailure) {
-      const requestCount=j.geocodeRequests.length;
-      await j.click('search-btn');
-      await j.page.waitForFunction(()=>!document.querySelector('#search-btn').disabled);
-      assert.equal(j.geocodeRequests.length,requestCount); // Optional Census failure must not disable cache.
-    }
+    const requestCount=j.geocodeRequests.length;
+    await j.click('search-btn');
+    await j.page.waitForFunction(()=>!document.querySelector('#search-btn').disabled);
+    if(!geocodeFailure)assert.equal(j.geocodeRequests.length,requestCount);
+    else assert.ok(j.geocodeRequests.length>requestCount); // Census outage must allow a retry.
+    assert.deepEqual(await j.page.evaluate(()=>Object.keys(window).filter(k=>k.startsWith('__censusCb_'))),[]);
     await j.page.locator('#search-results button').first().click();await waitForNavigation(j.page);
     const coords=await j.page.evaluate(()=>{let p;window.__truckMap.eachLayer(l=>{if(l.options?.draggable&&l.getElement()?.querySelector('.end'))p=l.getLatLng();});return [p.lat,p.lng];});
     assert.deepEqual(coords,geocodeFailure?[34.046953,-117.520188]:[34.047769,-117.521354]);
@@ -146,7 +151,7 @@ try {
     assert.match(await j.page.locator('#destination').innerText(),/13052.*Jurupa.*Fontana/);
     await j.page.screenshot({path:`_codex_run/jurupa-correct-${geocodeFailure?'nominatim':'pelias'}.png`,mask:[j.page.locator('#ors-key')]});
     await j.context.close();
-    pass(`bare Jurupa query pins Fontana building and full route card (${geocodeFailure?'Nominatim fallback':'migrated Pelias'}, Census CORS failure)`);
+    pass(`bare Jurupa query pins Fontana building and full route card (${geocodeFailure?'Census outage fallback retries without cache':'Census JSONP succeeds and caches'})`);
   }
   const offlineSearch=await setup({allGeocodeFailure:true});await offlineSearch.ready();
   await offlineSearch.page.locator('#search').fill('13052 Jurupa Ave');await offlineSearch.click('search-btn');

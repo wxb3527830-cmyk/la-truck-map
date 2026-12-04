@@ -155,7 +155,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396376909
+        "timestamp": 1796399204595
       },
       "type": "FeatureCollection",
       "features": [
@@ -245,5 +245,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:4200 e washington blvd, commerce, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "4200 E Washington Blvd, Commerce, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "141626145"
+            },
+            "coordinates": {
+              "x": -118.185131107529,
+              "y": 34.008841982656
+            },
+            "addressComponents": {
+              "zip": "90023",
+              "streetName": "WASHINGTON",
+              "preType": "",
+              "city": "COMMERCE",
+              "preDirection": "E",
+              "suffixDirection": "",
+              "fromAddress": "4200",
+              "state": "CA",
+              "suffixType": "BLVD",
+              "toAddress": "4298",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "4200 E WASHINGTON BLVD, COMMERCE, CA, 90023"
+          }
+        ]
+      }
+    }
   }
 }

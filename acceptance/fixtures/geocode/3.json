@@ -73,7 +73,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396322133
+        "timestamp": 1796399164147
       },
       "type": "FeatureCollection",
       "features": [
@@ -304,5 +304,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:333 s grand ave, los angeles, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "333 S Grand Ave, Los Angeles, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "241132966"
+            },
+            "coordinates": {
+              "x": -118.251622929638,
+              "y": 34.052704911177
+            },
+            "addressComponents": {
+              "zip": "90071",
+              "streetName": "GRAND",
+              "preType": "",
+              "city": "LOS ANGELES",
+              "preDirection": "S",
+              "suffixDirection": "",
+              "fromAddress": "301",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "353",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "333 S GRAND AVE, LOS ANGELES, CA, 90071"
+          }
+        ]
+      }
+    }
   }
 }

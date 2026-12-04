@@ -106,7 +106,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396384730
+        "timestamp": 1796399211115
       },
       "type": "FeatureCollection",
       "features": [
@@ -230,5 +230,49 @@
         ]
       }
     ]
+  },
+  "census": {
+    "census:11250 mulberry ave, fontana, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "11250 Mulberry Ave, Fontana, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "R",
+              "tigerLineId": "601047885"
+            },
+            "coordinates": {
+              "x": -117.506893378731,
+              "y": 34.052696178088
+            },
+            "addressComponents": {
+              "zip": "92337",
+              "streetName": "MULBERRY",
+              "preType": "",
+              "city": "FONTANA",
+              "preDirection": "",
+              "suffixDirection": "",
+              "fromAddress": "10900",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "11598",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "11250 MULBERRY AVE, FONTANA, CA, 92337"
+          }
+        ]
+      }
+    }
   }
 }

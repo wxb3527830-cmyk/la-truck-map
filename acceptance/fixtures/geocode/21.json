@@ -100,7 +100,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796396399973
+        "timestamp": 1796399220111
       },
       "type": "FeatureCollection",
       "features": [
@@ -157,5 +157,49 @@
   },
   "nominatim": {
     "nominatim:17501 e gale ave, city of industry, ca": []
+  },
+  "census": {
+    "census:17501 e gale ave, city of industry, ca": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "17501 E Gale Ave, City of Industry, CA"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": [
+          {
+            "tigerLine": {
+              "side": "L",
+              "tigerLineId": "641279717"
+            },
+            "coordinates": {
+              "x": -117.924364004369,
+              "y": 33.996885724414
+            },
+            "addressComponents": {
+              "zip": "91748",
+              "streetName": "GALE",
+              "preType": "",
+              "city": "CITY OF INDUSTRY",
+              "preDirection": "E",
+              "suffixDirection": "",
+              "fromAddress": "17501",
+              "state": "CA",
+              "suffixType": "AVE",
+              "toAddress": "17801",
+              "suffixQualifier": "",
+              "preQualifier": ""
+            },
+            "matchedAddress": "17501 E GALE AVE, CITY OF INDUSTRY, CA, 91748"
+          }
+        ]
+      }
+    }
   }
 }
