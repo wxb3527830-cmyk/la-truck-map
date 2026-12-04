@@ -16,6 +16,7 @@ const fixed = ['index.html', 'app.js', 'core.js', 'storage.js', 'viewport.js', '
 const allowed = name => fixed.includes(name) || (withConfig && name === 'config.js') ||
   /^acceptance\/(?:[a-z][a-z-]*\.(?:mjs|json)|fixtures\/geocode\/[0-9]+\.json)$/.test(name) ||
   /^tests\/[a-z][a-z0-9.-]*\.mjs$/.test(name) ||
+  /^scripts\/[a-z][a-z0-9-]*\.py$/.test(name) ||
   /^\.github\/workflows\/acceptance\.yml$/.test(name) ||
   /^vendor\/(?:leaflet\.(?:css|js)|LEAFLET-LICENSE|images\/[a-z0-9-]+\.png)$/.test(name) ||
   /^icons\/icon-(?:192|512|maskable)\.png$/.test(name);
