@@ -127,3 +127,53 @@ test('direction and street abbreviations still identify an exact numbered addres
   ]);
   assert.equal(results[0].house,'123');assert.match(results[0].name,/Ontario/);
 });
+
+for (const row of [
+  {query:'1200 N Spring St, Los Angeles, CA',house:'1200',street:'North Spring Street',city:'Los Angeles',badCity:'Compton',good:[34.065723,-118.233991],bad:[33.9040265,-118.2188459],census:[34.065701,-118.234072],matched:'1200 N SPRING ST, LOS ANGELES, CA, 90012'},
+  {query:'11250 Mulberry Ave, Fontana, CA',house:'11250',street:'Mulberry Avenue',city:'Fontana',badCity:'Fontana',good:[34.053041,-117.506915],bad:[34.0485089,-117.5067917],census:[34.052696,-117.506893],matched:'11250 MULBERRY AVE, FONTANA, CA, 92337'},
+]) {
+  test(`live tie regression: ${row.query}`,()=>{
+    const nom = [row.good,row.bad].map((coords,i)=>({lat:String(coords[0]),lon:String(coords[1]),addresstype:'house',
+      display_name:`${row.house} ${row.street}, ${i ? row.badCity : row.city}, California`,
+      address:{house_number:row.house,road:row.street,city:i ? row.badCity : row.city}}));
+    const census=censusFeatures({result:{addressMatches:[{matchedAddress:row.matched,
+      coordinates:{x:row.census[1],y:row.census[0]},addressComponents:{city:row.city}}]}});
+    // Also put the bad candidate first: city/consensus must win over provider order.
+    for(const rows of [nom,[...nom].reverse()]) {
+      const results=mergeGeocodeResults(row.query,[],[],nominatimFeatures(rows),census);
+      assert.equal(results[0].score,300);
+      assert.ok([row.good,row.census].some(coords=>JSON.stringify(coords)===JSON.stringify(results[0].coords)));
+      assert.notDeepEqual(results[0].coords,row.bad);
+    }
+    assert.deepEqual(mergeGeocodeResults(row.query,[],[],nominatimFeatures(nom),census)[0].coords,row.good);
+  });
+}
+
+test('bare Jurupa picks the Nominatim/Census consensus over the isolated Pelias point',()=>{
+  for(const query of ['13052 Jurupa Ave','13052 Jurupa Ave, CA 92337','13052 Jurupa Ave, 92337','13052 Jurupa Ave, California']) {
+    const results=mergeGeocodeResults(query,jurupaPhoton,jurupaPelias,nominatimFeatures(jurupaNominatim),censusFeatures(jurupaCensus));
+    assert.equal(results[0].source,'nominatim');
+    assert.deepEqual(results[0].coords,[34.046953,-117.520188]);
+  }
+});
+
+test('tie breakers preserve primary scores, exclude same-source/wrong-house support, and retain provider rank',()=>{
+  const point=(lon,properties={})=>f([lon,34],{housenumber:'123',street:'Test Street',city:'Ontario',...properties});
+  const first=point(-118),second=point(-118.01),third=point(-118.02);
+  // Same-source duplicates and a nearby different house cannot corroborate the second result.
+  let results=mergeGeocodeResults('123 Test St',[],[first,second,second],[],[point(-118.01001,{housenumber:'124'})]);
+  assert.deepEqual(results[0].coords,[34,-118]);
+  // Earlier provider-internal rank precedes source concatenation order.
+  results=mergeGeocodeResults('123 Test St',[],[first,second],[third]);
+  assert.deepEqual(results.slice(0,3).map(c=>c.coords[1]),[-118,-118.02,-118.01]);
+  // A city match and cross-provider support never promote a wrong house over an exact one.
+  results=mergeGeocodeResults('123 Test St, Fontana, CA',[],[first],
+    [point(-118.02,{housenumber:'124',city:'Fontana'})],[point(-118.02001,{housenumber:'124',city:'Fontana'})]);
+  assert.equal(results[0].house,'123');
+  // City matching also works when a provider supplies only its display label.
+  for (const query of ['123 Test St, Los Angeles, CA','123 Test St, Los Angeles CA 90012','123 Test St, Los Angeles California 90012-1234']) {
+    results=mergeGeocodeResults(query,[],[first],
+      [point(-118.02,{city:'',display_name:'123 Test Street, Los Angeles, CA'})]);
+    assert.equal(results[0].source,'nominatim');
+  }
+});

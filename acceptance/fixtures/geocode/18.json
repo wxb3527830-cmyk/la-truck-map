@@ -106,7 +106,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796399211115
+        "timestamp": 1796404678282
       },
       "type": "FeatureCollection",
       "features": [
@@ -164,40 +164,7 @@
   "nominatim": {
     "nominatim:11250 mulberry ave, fontana, ca": [
       {
-        "place_id": 385466224,
-        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-        "osm_type": "way",
-        "osm_id": 474675254,
-        "lat": "34.0526963",
-        "lon": "-117.5069232",
-        "category": "place",
-        "type": "house",
-        "place_rank": 30,
-        "importance": 0.00000999999999995449,
-        "addresstype": "place",
-        "name": "",
-        "display_name": "11250, Mulberry Avenue, Southwest Industrial Park, Fontana, San Bernardino County, California, 92337, United States",
-        "address": {
-          "house_number": "11250",
-          "road": "Mulberry Avenue",
-          "suburb": "Southwest Industrial Park",
-          "city": "Fontana",
-          "county": "San Bernardino County",
-          "state": "California",
-          "ISO3166-2-lvl4": "US-CA",
-          "postcode": "92337",
-          "country": "United States",
-          "country_code": "us"
-        },
-        "boundingbox": [
-          "34.0526463",
-          "34.0527463",
-          "-117.5069732",
-          "-117.5068732"
-        ]
-      },
-      {
-        "place_id": 385492970,
+        "place_id": 385884165,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 474574489,
@@ -227,6 +194,39 @@
           "34.0486786",
           "-117.5068399",
           "-117.5067399"
+        ]
+      },
+      {
+        "place_id": 385857423,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 474675254,
+        "lat": "34.0526963",
+        "lon": "-117.5069232",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "11250, Mulberry Avenue, Southwest Industrial Park, Fontana, San Bernardino County, California, 92337, United States",
+        "address": {
+          "house_number": "11250",
+          "road": "Mulberry Avenue",
+          "suburb": "Southwest Industrial Park",
+          "city": "Fontana",
+          "county": "San Bernardino County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92337",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "34.0526463",
+          "34.0527463",
+          "-117.5069732",
+          "-117.5068732"
         ]
       }
     ]

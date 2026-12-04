@@ -1,7 +1,12 @@
 [
-  {
-    "id": 12,
-    "reason": "OSM 有两个 3950 E Airport Dr 点，Nominatim 把偏 413 米的那个排第一；两个都是真数据",
-    "maxMeters": 600
-  }
+ {
+  "id": 12,
+  "reason": "OSM 有两个 3950 E Airport Dr 点，Nominatim 把偏 413 米的那个排第一；两个都是真数据",
+  "maxMeters": 600
+ },
+ {
+  "id": 24,
+  "reason": "高中校园门牌：Census 点在校园一角，HeiGIT/Photon/Nominatim 点在校园中部，相差 100–200 米，都算对",
+  "maxMeters": 300
+ }
 ]

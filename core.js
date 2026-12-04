@@ -2363,7 +2363,27 @@ const addressWords = text => String(text).toLowerCase().replace(/\b(north(?:east
 export function mergeGeocodeResults(query, photon = [], pelias = [], nominatim = [], census = []) {
   const q = addressWords(query);
   const house = q.match(/^\d+[a-z]?(?:-\d+)?\b/)?.[0];
-  const candidates = [...rankPhotonResults(photon), ...[['pelias', pelias], ['nominatim', nominatim], ['census', census]].flatMap(([source, features]) => features.map(f => normalizedGeocode(f, source)).filter(Boolean))];
+  const placeWords = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const states = new Set(('AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|District of Columbia|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming').split('|').map(placeWords));
+  const stateSuffixes = [...states].sort((a, b) => b.length - a.length);
+  const places = query.split(',').slice(1).map(part => {
+    const words = placeWords(part.replace(/\b\d{5}(?:-\d{4})?\b/g, ''));
+    if (states.has(words)) return '';
+    const state = stateSuffixes.find(s => words.endsWith(` ${s}`));
+    return state ? words.slice(0, -state.length).trim() : words;
+  }).filter(Boolean);
+  const ties = new Map();
+  const candidates = [['photon', photon], ['pelias', pelias], ['nominatim', nominatim], ['census', census]].flatMap(([source, features]) => {
+    const results = features.map((f, rank) => {
+      const c = normalizedGeocode(f, source);
+      if (!c) return null;
+      const p = f.properties || {};
+      const labels = [p.city, p.locality, p.town, p.village, p.label, p.display_name, p.address?.city, c.name].map(placeWords);
+      ties.set(c, {rank, cityMatch: Number(places.some(place => labels.some(label => (` ${label} `).includes(` ${place} `))))});
+      return c;
+    }).filter(Boolean);
+    return source === 'photon' ? results.sort((a, b) => b.precision - a.precision) : results;
+  });
   for (const c of candidates) {
     const street = addressWords(c.street);
     const matchesStreet = street && (` ${q} `).includes(` ${street} `);
@@ -2371,7 +2391,14 @@ export function mergeGeocodeResults(query, photon = [], pelias = [], nominatim =
       - (house && c.house && c.house.toLowerCase() !== house ? 300 : 0)
       - (house && !matchesStreet ? 400 : 0); // Wrong-street POIs must lose to a matching street.
   }
-  candidates.sort((a, b) => b.score - a.score);
+  for (const [order, c] of candidates.entries()) {
+    Object.assign(ties.get(c), {order, corroboration: candidates.filter(other => other.source !== c.source
+      && c.house && c.house.toLowerCase() === other.house.toLowerCase() && distance(c.coords, other.coords) <= 100).length});
+  }
+  candidates.sort((a, b) => {
+    const x = ties.get(a), y = ties.get(b);
+    return b.score - a.score || y.cityMatch - x.cityMatch || y.corroboration - x.corroboration || x.rank - y.rank || x.order - y.order;
+  });
   const unique = [];
   for (const c of candidates) {
     // Keep distinct numbered premises even when their entrances are close together.

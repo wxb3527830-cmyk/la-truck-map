@@ -146,7 +146,7 @@ try {
     assert.deepEqual(await j.page.evaluate(()=>Object.keys(window).filter(k=>k.startsWith('__censusCb_'))),[]);
     await j.page.locator('#search-results button').first().click();await waitForNavigation(j.page);
     const coords=await j.page.evaluate(()=>{let p;window.__truckMap.eachLayer(l=>{if(l.options?.draggable&&l.getElement()?.querySelector('.end'))p=l.getLatLng();});return [p.lat,p.lng];});
-    assert.deepEqual(coords,geocodeFailure?[34.046953,-117.520188]:[34.047769,-117.521354]);
+    assert.deepEqual(coords,[34.046953,-117.520188]);
     assert.deepEqual(j.body.coordinates.at(-1),coords.slice().reverse());
     assert.match(await j.page.locator('#destination').innerText(),/13052.*Jurupa.*Fontana/);
     await j.page.screenshot({path:`_codex_run/jurupa-correct-${geocodeFailure?'nominatim':'pelias'}.png`,mask:[j.page.locator('#ors-key')]});

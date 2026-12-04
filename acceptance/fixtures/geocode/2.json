@@ -1,6 +1,6 @@
 {
   "photon": {
-    "photon:13052 jurupa ave, ca": {
+    "photon:13052 jurupa ave": {
       "type": "FeatureCollection",
       "features": [
         {
@@ -131,7 +131,7 @@
         }
       ]
     },
-    "photon:13052 jurupa ave": {
+    "photon:13052 jurupa ave, ca": {
       "type": "FeatureCollection",
       "features": [
         {
@@ -300,7 +300,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796399160443
+        "timestamp": 1796404631790
       },
       "type": "FeatureCollection",
       "features": [
@@ -388,7 +388,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796399160503
+        "timestamp": 1796404631860
       },
       "type": "FeatureCollection",
       "features": [
@@ -443,139 +443,12 @@
   "nominatim": {
     "nominatim:13052 jurupa ave": [
       {
-        "place_id": 317377492,
+        "place_id": 317757979,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
-        "osm_id": 474790493,
-        "lat": "33.9623043",
-        "lon": "-117.4231235",
-        "category": "highway",
-        "type": "secondary",
-        "place_rank": 26,
-        "importance": 0.05339968337529561,
-        "addresstype": "secondary",
-        "name": "Jurupa Avenue",
-        "display_name": "Jurupa Avenue, Grand, Riverside, Riverside County, California, 92504, United States",
-        "address": {
-          "road": "Jurupa Avenue",
-          "neighbourhood": "Grand",
-          "city": "Riverside",
-          "county": "Riverside County",
-          "state": "California",
-          "ISO3166-2-lvl4": "US-CA",
-          "postcode": "92504",
-          "country": "United States",
-          "country_code": "us"
-        },
-        "boundingbox": [
-          "33.9620332",
-          "33.9625893",
-          "-117.4276550",
-          "-117.4185913"
-        ]
-      },
-      {
-        "place_id": 315523731,
-        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-        "osm_type": "way",
-        "osm_id": 474788523,
-        "lat": "33.9629097",
-        "lon": "-117.4329460",
-        "category": "highway",
-        "type": "primary",
-        "place_rank": 26,
-        "importance": 0.05339968337529561,
-        "addresstype": "primary",
-        "name": "Jurupa Avenue",
-        "display_name": "Jurupa Avenue, Riverside, Riverside County, California, 92504, United States",
-        "address": {
-          "road": "Jurupa Avenue",
-          "city": "Riverside",
-          "county": "Riverside County",
-          "state": "California",
-          "ISO3166-2-lvl4": "US-CA",
-          "postcode": "92504",
-          "country": "United States",
-          "country_code": "us"
-        },
-        "boundingbox": [
-          "33.9627855",
-          "33.9629810",
-          "-117.4349405",
-          "-117.4309515"
-        ]
-      },
-      {
-        "place_id": 316493624,
-        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-        "osm_type": "way",
-        "osm_id": 474687251,
-        "lat": "33.9609741",
-        "lon": "-117.3858813",
-        "category": "highway",
-        "type": "secondary",
-        "place_rank": 26,
-        "importance": 0.05339968337529561,
-        "addresstype": "secondary",
-        "name": "Jurupa Avenue",
-        "display_name": "Jurupa Avenue, Magnolia Center, Riverside, Riverside County, California, 92506, United States",
-        "address": {
-          "road": "Jurupa Avenue",
-          "neighbourhood": "Magnolia Center",
-          "city": "Riverside",
-          "county": "Riverside County",
-          "state": "California",
-          "ISO3166-2-lvl4": "US-CA",
-          "postcode": "92506",
-          "country": "United States",
-          "country_code": "us"
-        },
-        "boundingbox": [
-          "33.9609672",
-          "33.9611995",
-          "-117.3871151",
-          "-117.3846870"
-        ]
-      },
-      {
-        "place_id": 318062773,
-        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-        "osm_type": "way",
-        "osm_id": 1451551531,
-        "lat": "33.9627125",
-        "lon": "-117.4289824",
-        "category": "highway",
-        "type": "primary",
-        "place_rank": 26,
-        "importance": 0.05339968337529561,
-        "addresstype": "primary",
-        "name": "Jurupa Avenue",
-        "display_name": "Jurupa Avenue, Grand, Riverside, Riverside County, California, 92504, United States",
-        "address": {
-          "road": "Jurupa Avenue",
-          "neighbourhood": "Grand",
-          "city": "Riverside",
-          "county": "Riverside County",
-          "state": "California",
-          "ISO3166-2-lvl4": "US-CA",
-          "postcode": "92504",
-          "country": "United States",
-          "country_code": "us"
-        },
-        "boundingbox": [
-          "33.9625893",
-          "33.9627933",
-          "-117.4303186",
-          "-117.4276550"
-        ]
-      },
-      {
-        "place_id": 314502751,
-        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-        "osm_type": "way",
-        "osm_id": 1423517059,
-        "lat": "33.9580192",
-        "lon": "-117.4737214",
+        "osm_id": 769209959,
+        "lat": "33.9580918",
+        "lon": "-117.4717465",
         "category": "highway",
         "type": "secondary",
         "place_rank": 26,
@@ -595,16 +468,110 @@
           "country_code": "us"
         },
         "boundingbox": [
-          "33.9579852",
-          "33.9581245",
-          "-117.4746074",
-          "-117.4728408"
+          "33.9578435",
+          "33.9580948",
+          "-117.4746049",
+          "-117.4688746"
+        ]
+      },
+      {
+        "place_id": 318821476,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 474844589,
+        "lat": "33.9609182",
+        "lon": "-117.3988362",
+        "category": "highway",
+        "type": "secondary",
+        "place_rank": 26,
+        "importance": 0.05339968337529561,
+        "addresstype": "secondary",
+        "name": "Jurupa Avenue",
+        "display_name": "Jurupa Avenue, Wood Streets, Riverside, Riverside County, California, 92506, United States",
+        "address": {
+          "road": "Jurupa Avenue",
+          "neighbourhood": "Wood Streets",
+          "city": "Riverside",
+          "county": "Riverside County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92506",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9608907",
+          "33.9609903",
+          "-117.4004026",
+          "-117.3972679"
+        ]
+      },
+      {
+        "place_id": 317781162,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 1109545850,
+        "lat": "33.9587202",
+        "lon": "-117.4606832",
+        "category": "highway",
+        "type": "primary",
+        "place_rank": 26,
+        "importance": 0.05339968337529561,
+        "addresstype": "primary",
+        "name": "Jurupa Avenue",
+        "display_name": "Jurupa Avenue, Riverside, Riverside County, California, 92504, United States",
+        "address": {
+          "road": "Jurupa Avenue",
+          "city": "Riverside",
+          "county": "Riverside County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92504",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9586352",
+          "33.9588130",
+          "-117.4612997",
+          "-117.4600679"
+        ]
+      },
+      {
+        "place_id": 317712912,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 474863625,
+        "lat": "33.9590495",
+        "lon": "-117.4589400",
+        "category": "highway",
+        "type": "primary",
+        "place_rank": 26,
+        "importance": 0.05339968337529561,
+        "addresstype": "primary",
+        "name": "Jurupa Avenue",
+        "display_name": "Jurupa Avenue, Riverside, Riverside County, California, 92509, United States",
+        "address": {
+          "road": "Jurupa Avenue",
+          "city": "Riverside",
+          "county": "Riverside County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "92509",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9589620",
+          "33.9591371",
+          "-117.4595611",
+          "-117.4583189"
         ]
       }
     ],
     "nominatim:13052 jurupa ave, ca": [
       {
-        "place_id": 385434281,
+        "place_id": 385825480,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 736251554,
@@ -638,22 +605,6 @@
     ]
   },
   "census": {
-    "census:13052 jurupa ave": {
-      "result": {
-        "input": {
-          "address": {
-            "address": "13052 Jurupa Ave"
-          },
-          "benchmark": {
-            "isDefault": true,
-            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
-            "id": "4",
-            "benchmarkName": "Public_AR_Current"
-          }
-        },
-        "addressMatches": []
-      }
-    },
     "census:13052 jurupa ave, ca": {
       "result": {
         "input": {
@@ -694,6 +645,22 @@
             "matchedAddress": "13052 JURUPA AVE, FONTANA, CA, 92337"
           }
         ]
+      }
+    },
+    "census:13052 jurupa ave": {
+      "result": {
+        "input": {
+          "address": {
+            "address": "13052 Jurupa Ave"
+          },
+          "benchmark": {
+            "isDefault": true,
+            "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+            "id": "4",
+            "benchmarkName": "Public_AR_Current"
+          }
+        },
+        "addressMatches": []
       }
     }
   }

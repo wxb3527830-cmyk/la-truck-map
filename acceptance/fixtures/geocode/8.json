@@ -372,7 +372,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796399179468
+        "timestamp": 1796404652485
       },
       "type": "FeatureCollection",
       "features": [
@@ -470,7 +470,39 @@
   "nominatim": {
     "nominatim:1200 n spring st, los angeles, ca": [
       {
-        "place_id": 384873307,
+        "place_id": 384358793,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 13380002,
+        "lat": "33.9040265",
+        "lon": "-118.2188459",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "1200, North Spring Street, Compton, Los Angeles County, California, 90221, United States",
+        "address": {
+          "house_number": "1200",
+          "road": "North Spring Street",
+          "city": "Compton",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90221",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.9039765",
+          "33.9040765",
+          "-118.2188959",
+          "-118.2187959"
+        ]
+      },
+      {
+        "place_id": 384482099,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 161708015,
@@ -501,38 +533,6 @@
           "34.0657730",
           "-118.2340410",
           "-118.2339410"
-        ]
-      },
-      {
-        "place_id": 384749988,
-        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-        "osm_type": "way",
-        "osm_id": 13380002,
-        "lat": "33.9040265",
-        "lon": "-118.2188459",
-        "category": "place",
-        "type": "house",
-        "place_rank": 30,
-        "importance": 0.00000999999999995449,
-        "addresstype": "place",
-        "name": "",
-        "display_name": "1200, North Spring Street, Compton, Los Angeles County, California, 90221, United States",
-        "address": {
-          "house_number": "1200",
-          "road": "North Spring Street",
-          "city": "Compton",
-          "county": "Los Angeles County",
-          "state": "California",
-          "ISO3166-2-lvl4": "US-CA",
-          "postcode": "90221",
-          "country": "United States",
-          "country_code": "us"
-        },
-        "boundingbox": [
-          "33.9039765",
-          "33.9040765",
-          "-118.2188959",
-          "-118.2187959"
         ]
       }
     ]

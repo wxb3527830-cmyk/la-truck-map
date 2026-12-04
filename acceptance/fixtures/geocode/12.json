@@ -107,7 +107,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796399192450
+        "timestamp": 1796404662611
       },
       "type": "FeatureCollection",
       "features": [
@@ -165,45 +165,12 @@
   "nominatim": {
     "nominatim:3950 e airport dr, ontario, ca": [
       {
-        "place_id": 403341127,
-        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-        "osm_type": "way",
-        "osm_id": 1308115282,
-        "lat": "34.0616116",
-        "lon": "-117.5717617",
-        "category": "place",
-        "type": "house",
-        "place_rank": 30,
-        "importance": 0.00000999999999995449,
-        "addresstype": "place",
-        "name": "",
-        "display_name": "3950, East Airport Drive, California Commerce Center, Ontario, San Bernardino County, California, 91761, United States",
-        "address": {
-          "house_number": "3950",
-          "road": "East Airport Drive",
-          "industrial": "California Commerce Center",
-          "city": "Ontario",
-          "county": "San Bernardino County",
-          "state": "California",
-          "ISO3166-2-lvl4": "US-CA",
-          "postcode": "91761",
-          "country": "United States",
-          "country_code": "us"
-        },
-        "boundingbox": [
-          "34.0615616",
-          "34.0616616",
-          "-117.5718117",
-          "-117.5717117"
-        ]
-      },
-      {
-        "place_id": 403341132,
+        "place_id": 385515018,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 636767943,
-        "lat": "34.0611388",
-        "lon": "-117.5672977",
+        "lat": "34.0611470",
+        "lon": "-117.5672636",
         "category": "place",
         "type": "house",
         "place_rank": 30,
@@ -224,10 +191,10 @@
           "country_code": "us"
         },
         "boundingbox": [
-          "34.0610888",
-          "34.0611888",
-          "-117.5673477",
-          "-117.5672477"
+          "34.0610970",
+          "34.0611970",
+          "-117.5673136",
+          "-117.5672136"
         ]
       }
     ]

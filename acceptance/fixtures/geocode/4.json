@@ -157,7 +157,7 @@
           "author": "Mapzen",
           "version": "1.0"
         },
-        "timestamp": 1796399166838
+        "timestamp": 1796404642813
       },
       "type": "FeatureCollection",
       "features": [
@@ -255,7 +255,7 @@
   "nominatim": {
     "nominatim:555 w 5th st, los angeles, ca": [
       {
-        "place_id": 320198833,
+        "place_id": 320548605,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "node",
         "osm_id": 13563555485,
@@ -291,7 +291,39 @@
         ]
       },
       {
-        "place_id": 413715408,
+        "place_id": 384504265,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 1082822907,
+        "lat": "33.7730010",
+        "lon": "-118.1990087",
+        "category": "place",
+        "type": "house",
+        "place_rank": 30,
+        "importance": 0.00000999999999995449,
+        "addresstype": "place",
+        "name": "",
+        "display_name": "555, West 5th Street, Long Beach, Los Angeles County, California, 90802, United States",
+        "address": {
+          "house_number": "555",
+          "road": "West 5th Street",
+          "city": "Long Beach",
+          "county": "Los Angeles County",
+          "state": "California",
+          "ISO3166-2-lvl4": "US-CA",
+          "postcode": "90802",
+          "country": "United States",
+          "country_code": "us"
+        },
+        "boundingbox": [
+          "33.7729510",
+          "33.7730510",
+          "-118.1990587",
+          "-118.1989587"
+        ]
+      },
+      {
+        "place_id": 384430401,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 13430415,
@@ -325,7 +357,7 @@
         ]
       },
       {
-        "place_id": 413670436,
+        "place_id": 384399206,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 13430452,
@@ -357,53 +389,21 @@
         ]
       },
       {
-        "place_id": 413790376,
-        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-        "osm_type": "way",
-        "osm_id": 1082822907,
-        "lat": "33.7730010",
-        "lon": "-118.1990087",
-        "category": "place",
-        "type": "house",
-        "place_rank": 30,
-        "importance": 0.00000999999999995449,
-        "addresstype": "place",
-        "name": "",
-        "display_name": "555, West 5th Street, Long Beach, Los Angeles County, California, 90802, United States",
-        "address": {
-          "house_number": "555",
-          "road": "West 5th Street",
-          "city": "Long Beach",
-          "county": "Los Angeles County",
-          "state": "California",
-          "ISO3166-2-lvl4": "US-CA",
-          "postcode": "90802",
-          "country": "United States",
-          "country_code": "us"
-        },
-        "boundingbox": [
-          "33.7729510",
-          "33.7730510",
-          "-118.1990587",
-          "-118.1989587"
-        ]
-      },
-      {
-        "place_id": 320095738,
+        "place_id": 320123921,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "node",
-        "osm_id": 13563555486,
-        "lat": "34.0500274",
-        "lon": "-118.2533141",
+        "osm_id": 13563555484,
+        "lat": "34.0500566",
+        "lon": "-118.2533627",
         "category": "office",
-        "type": "consulting",
+        "type": "coworking",
         "place_rank": 30,
         "importance": 0.00008738155184248139,
         "addresstype": "office",
-        "name": "Deloitte",
-        "display_name": "Deloitte, 555, West 5th Street, Jewelry District, Historic Core, Downtown, Los Angeles, Los Angeles County, California, 90013, United States",
+        "name": "WeWork",
+        "display_name": "WeWork, 555, West 5th Street, Jewelry District, Historic Core, Downtown, Los Angeles, Los Angeles County, California, 90013, United States",
         "address": {
-          "office": "Deloitte",
+          "office": "WeWork",
           "house_number": "555",
           "road": "West 5th Street",
           "neighbourhood": "Jewelry District",
@@ -418,10 +418,10 @@
           "country_code": "us"
         },
         "boundingbox": [
-          "34.0499774",
-          "34.0500774",
-          "-118.2533641",
-          "-118.2532641"
+          "34.0500066",
+          "34.0501066",
+          "-118.2534127",
+          "-118.2533127"
         ]
       }
     ]

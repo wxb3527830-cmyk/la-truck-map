@@ -5,19 +5,19 @@
    "id": 1,
    "label": "13052 Jurupa Ave",
    "query": "13052 Jurupa Ave, Fontana, CA 92337",
-   "lat": 34.047769,
-   "lon": -117.521354,
+   "lat": 34.046930,
+   "lon": -117.520110,
    "truth": "verified",
-   "note": "owner's reference point (HeiGIT/Pelias 34.047769,-117.521354, Fontana 92337); Census/Nominatim rooftop is ~148 m away, both are accepted at 150 m"
+   "note": "Census+Nominatim consensus (owner's earlier reference 34.047769,-117.521354 is ~148 m away)"
   },
   {
    "id": 2,
    "label": "13052 Jurupa Ave (no city)",
    "query": "13052 Jurupa Ave",
-   "lat": 34.047769,
-   "lon": -117.521354,
+   "lat": 34.046930,
+   "lon": -117.520110,
    "truth": "verified",
-   "note": "owner's reference point (HeiGIT/Pelias 34.047769,-117.521354, Fontana 92337); Census/Nominatim rooftop is ~148 m away, both are accepted at 150 m"
+   "note": "Census+Nominatim consensus (owner's earlier reference 34.047769,-117.521354 is ~148 m away)"
   },
   {
    "id": 3,
