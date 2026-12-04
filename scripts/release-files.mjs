@@ -49,7 +49,7 @@ function list(sourceOnly = false) {
       else if (allowed(rel)) files.push(rel);
     }
   }
-  for (const dir of ['acceptance', 'tests', '.github', 'vendor', 'icons']) walk(dir);
+  for (const dir of ['acceptance', 'tests', 'scripts', '.github', 'vendor', 'icons']) walk(dir);
   if (withConfig) {
     noLinks(root, 'config.js');
     if (!sourceOnly) noLinks(deploy, 'config.js');
