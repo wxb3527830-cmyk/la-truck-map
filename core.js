@@ -1309,6 +1309,7 @@ export function buildRoutePlan(origin, destination, vehicle = {}, features = [],
     body: {
       coordinates: [origin.slice().reverse(), destination.slice().reverse()],
       alternative_routes: { target_count: 3, weight_factor: 1.6, share_factor: 0.6 },
+      extra_info: ['waycategory', 'waytype'],
       instructions: true,
       language: 'en',
       units: 'm',
@@ -2584,12 +2585,51 @@ export function dedupeRouteAlternatives(features = []) {
   }
   return unique.map(u=>u.feature).slice(0,3);
 }
-export function routeCardSummary(feature, safety, index, recommended = false) {
+// Extras use geometry vertex indices; each interval covers edges [start, end).
+export function routeRoadShares(feature) {
+  const coords=feature?.geometry?.coordinates, extras=feature?.properties?.extras;
+  if(!Array.isArray(coords) || coords.length<2 || !coords.every(p=>Array.isArray(p) && p.length>=2 && p.slice(0,2).every(Number.isFinite))) return null;
+  const cumulative=[0];
+  for(let i=1;i<coords.length;i++) cumulative.push(cumulative[i-1]+distance([coords[i-1][1],coords[i-1][0]],[coords[i][1],coords[i][0]]));
+  const total=cumulative.at(-1);
+  if(!Number.isFinite(total) || total<=0) return null;
+  const share=(rows, matches)=>{
+    if(!Array.isArray(rows) || !rows.length) return null;
+    let sum=0, end=0;
+    for(const row of rows) {
+      if(!Array.isArray(row) || row.length<3) return null;
+      const [a,b,value]=row;
+      if(!Number.isInteger(a) || !Number.isInteger(b) || a!==end || b<a || b>=coords.length || !Number.isInteger(value) || value<0) return null;
+      if(matches(value)) sum+=cumulative[b]-cumulative[a];
+      end=b;
+    }
+    if(end!==coords.length-1) return null;
+    return Math.max(0,Math.min(1,sum/total));
+  };
+  const highway=share(extras?.waycategory?.values,v=>(v & 1)!==0);
+  const major=share(extras?.waytype?.values,v=>v===1);
+  return highway===null || major===null ? null : {highway,major};
+}
+export function rankRouteAlternatives(alternatives = []) {
+  const duration=a=>Number.isFinite(a.duration) ? a.duration : Infinity;
+  const highway=a=>Number.isFinite(a.shares?.highway) ? a.shares.highway : 0;
+  const safe=alternatives.filter(a=>a.safety?.safe);
+  if(!safe.length) return {alternatives:[...alternatives],recommendedIndex:-1};
+  const fastest=[...safe].sort((a,b)=>duration(a)-duration(b))[0];
+  const budget=Math.max(duration(fastest)*1.10,duration(fastest)+90);
+  const order=(a,b)=>Number(duration(b)<=budget)-Number(duration(a)<=budget) || highway(b)-highway(a) || duration(a)-duration(b);
+  const better=safe.filter(a=>a.shares!==null && Number.isFinite(a.shares?.highway) && duration(a)<=budget && highway(a)-highway(fastest)>=0.05-1e-12).sort(order);
+  const recommended=fastest.shares===null ? fastest : (better[0] || fastest);
+  return {alternatives:[recommended,...safe.filter(a=>a!==recommended).sort(order),...alternatives.filter(a=>!a.safety?.safe)],recommendedIndex:0};
+}
+export function routeCardSummary(feature, safety, index, recommended = false, highwayPreferred = false) {
   const s=feature.properties?.summary || {};
   const minutes=Math.max(1,Math.round((s.duration || 0)/60));
   const time=minutes>=60 ? `${Math.floor(minutes/60)} 小时 ${minutes%60} 分钟` : `${minutes} 分钟`;
-  const reason=safety.safe ? '沿途无已知限行' : `不推荐 · ${[...new Set(safety.blocking.map(b=>`经过${restrictionValueText(b.restriction) || label(b.restriction)}`))].join('；')}`;
-  return `路线 ${String.fromCharCode(65+index)} · ${((s.distance || 0)/1609.344).toFixed(1)} mi · ${time} · ${reason}${recommended && safety.safe ? ' · 推荐路线' : ''}`;
+  const reason=safety.safe ? '沿途无已知限行' : `卡车不能走 · ${[...new Set(safety.blocking.map(b=>`经过${restrictionValueText(b.restriction) || label(b.restriction)}`))].join('；')}`;
+  const shares=routeRoadShares(feature);
+  const roads=shares ? ` · 高速 ${Math.round(shares.highway*100)}% · 大路 ${Math.round(shares.major*100)}%` : '';
+  return `路线 ${String.fromCharCode(65+index)} · ${((s.distance || 0)/1609.344).toFixed(1)} mi · ${time} · ${reason}${recommended && safety.safe ? (highwayPreferred ? ' · 推荐路线（高速优先）' : ' · 推荐路线') : ''}${roads}`;
 }
 export function createRouteCredentialIdentity() {
   let previous, generation = 0;

@@ -1,5 +1,6 @@
 import { pinVisibleViewport, isIosInAppBrowser } from './viewport.js';
 import {
+  routeRoadShares, rankRouteAlternatives,
   restrictionValueText, placeRestrictionLabels, dedupeRouteAlternatives, routeCardSummary, routeCacheKey, createRouteCredentialIdentity,
   restrictionOverlayContext, restrictionOverlayParts, restrictionOverlayStyle,
   effectiveOrsKey, GPS_OPTIONS, selectGpsFix,
@@ -1674,20 +1675,33 @@ function renderTurns(steps) {
 async function requestOrsRoute(body, fallback = true) {
   routeRequests++;
   // Uses current HeiGIT OpenRouteService gateway (ORS_DIRECTIONS_URL) after 2026-11-24 domain migration.
-  const r = await fetch(ORS_DIRECTIONS_URL, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json, application/geo+json',
-      'Content-Type': 'application/json',
-      Authorization: getKey(),
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(25000),
-  });
+  const epoch=routeEpoch;
+  const signal=AbortSignal.timeout(body.alternative_routes ? 60000 : 25000);
+  const slowTimer=body.alternative_routes ? setTimeout(()=>{if(epoch===routeEpoch) setRouteStatus('长途路线备选计算较慢，最多约 1 分钟，请稍候…', 'loading');},8000) : null;
+  let r, data;
+  try {
+    r = await fetch(ORS_DIRECTIONS_URL, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json, application/geo+json',
+        'Content-Type': 'application/json',
+        Authorization: getKey(),
+      },
+      body: JSON.stringify(body), signal,
+    });
+    if(r.ok) data=await r.json();
+  } catch(err) {
+    if(epoch===routeEpoch && fallback && body.alternative_routes && (err.name==='TimeoutError' || (signal.aborted && err.name==='AbortError'))) {
+      const {alternative_routes,...single}=body;
+      return requestOrsRoute(single,false);
+    }
+    throw err;
+  } finally { clearTimeout(slowTimer); }
+
   if (!r.ok) {
     let message = '';
     try { const data = await r.json(); message = String(data.error?.message || data.message || ''); } catch {}
-    if (fallback && body.alternative_routes && r.status === 400 && /alternativ|distance|100\s*km|maximum.*length/i.test(message)) {
+    if (epoch===routeEpoch && fallback && body.alternative_routes && r.status === 400 && /alternativ|distance|100\s*km|maximum.*length/i.test(message)) {
       const { alternative_routes, ...single } = body;
       return requestOrsRoute(single, false);
     }
@@ -1695,7 +1709,6 @@ async function requestOrsRoute(body, fallback = true) {
     err.status = r.status;
     throw err;
   }
-  const data = await r.json();
   const f = data.features?.[0];
   if (!f?.geometry?.coordinates?.length) {
     const err = Error('没有返回可用路线');
@@ -1733,20 +1746,23 @@ function makeAlternatives(features, eff) {
   return dedupeRouteAlternatives(features).map(f => {
     const coords=f.geometry.coordinates.map(p=>[p[1],p[0]]);
     const steps=(f.properties?.segments || []).flatMap(s=>s.steps || []);
-    return {f,coords,steps,safety:validateRouteSafety(coords,steps,vehicle,eff)};
+    return {f,coords,steps,duration:f.properties?.summary?.duration,shares:routeRoadShares(f),safety:validateRouteSafety(coords,steps,vehicle,eff)};
   });
 }
 function selectAlternative(index) {
   const choice=routeAlternatives[index];
   if(!choice) return;
   if (!choice.safety.safe && route) {
-    notify('不推荐路线不能用于导航；当前安全路线继续导航。已阻止此次切换。', {level:'warn'});
+    notify('卡车不能走的路线不能用于导航；当前安全路线继续导航。已阻止此次切换。', {level:'warn'});
     return;
   }
-  selectedRoute=index;
+  const duration=a=>Number.isFinite(a.f.properties?.summary?.duration) ? a.f.properties.summary.duration : Infinity;
+  const fastestDuration=Math.min(...routeAlternatives.filter(a=>a.safety.safe).map(duration));
+  const highwayPreferred=duration(choice)>fastestDuration;
+  selectedRoute=choice.safety.safe ? index : -1;
   const {coords,steps,safety,f}=choice;
   // Unsafe alternatives may be inspected; they never start GPS navigation.
-  route=safety.safe ? {coords,steps,summary:f.properties.summary} : null;
+  route=safety.safe ? {coords,steps,summary:f.properties?.summary} : null;
   routeLayer.clearLayers();
   routeAlternatives.forEach((r,i)=>{
     if(i!==index) L.polyline(routeDisplayCoords(r.coords,destination),{pane:ROUTE_PANE,renderer:routeRenderer,color:'#93c5fd',weight:3,opacity:0.6,interactive:false,smoothFactor:0}).addTo(routeLayer);
@@ -1756,9 +1772,9 @@ function selectAlternative(index) {
   L.polyline(routeDisplayCoords(coords,destination),{...rs.line,...(!safety.safe ? {color:'#b91c1c',dashArray:'8 8'} : {}),renderer:routeRenderer}).addTo(routeLayer);
   $('route-options').replaceChildren(...routeAlternatives.map((r,i)=>{
     const button=document.createElement('button'); button.type='button';
-    button.textContent=routeCardSummary(r.f,r.safety,i,i===recommendedRoute);
+    button.textContent=routeCardSummary(r.f,r.safety,i,i===recommendedRoute,duration(r)>fastestDuration);
     button.className=r.safety.safe ? 'route-option' : 'route-option unsafe';
-    button.setAttribute('aria-pressed',String(i===index));
+    button.setAttribute('aria-pressed',String(i===selectedRoute));
     button.onclick=()=>selectAlternative(i); return button;
   }));
   if(navActive && route) drawRoute();
@@ -1776,7 +1792,7 @@ function selectAlternative(index) {
   if(safety.warnings?.length) notes.push(`沿途有 ${safety.warnings.length} 处有条件/需核实限行，请注意路牌`);
   if(safety.turnaroundWarnings?.length) notes.push(safety.turnaroundWarnings.join('；'));
   if(!vehicle.height || !vehicle.weight) notes.push('未填全车高/车重，校验可能不完整');
-  setRouteStatus(`${routeCardSummary(f,safety,index,index===recommendedRoute)}（无实时路况）。${notes.join('。')}。转向文字为 ORS 英文。`,safety.safe?'normal':'blocked');
+  setRouteStatus(`${routeAlternatives.every(r=>!r.safety.safe) ? '所有备选路线都经过卡车不能走的限行，没有可推荐路线。' : ''}${routeCardSummary(f,safety,index,index===recommendedRoute,highwayPreferred)}（无实时路况）。${notes.join('。')}。转向文字为 ORS 英文。`,safety.safe?'normal':'blocked');
   renderOSM(); renderEdits();
 }
 
@@ -1858,8 +1874,9 @@ async function planRoute(auto = false) {
     else await Promise.resolve(); // Keep planning feedback observable on a cache hit.
     if (epoch !== routeEpoch) return;
 
-    let alternatives = makeAlternatives(response,eff);
-    let best = alternatives.filter(a=>a.safety.safe).sort((a,b)=>a.f.properties.summary.duration-b.f.properties.summary.duration)[0] || alternatives[0];
+    let ranked = rankRouteAlternatives(makeAlternatives(response,eff));
+    let alternatives = ranked.alternatives;
+    let best = alternatives[ranked.recommendedIndex] || alternatives[0];
     if(!best) throw Error('没有返回可用路线');
     let f = best.f;
     let coords = f.geometry.coordinates.map(p => [p[1], p[0]]);
@@ -1872,8 +1889,9 @@ async function planRoute(auto = false) {
       try {
         const retryPlan = buildRoutePlan(start, destination, vehicle, eff, safety.blocking[0].point);
         const retryResponse = await requestOrsRoute(retryPlan.body, false);
-        const retryAlternatives = makeAlternatives(retryResponse,eff);
-        const retryBest = retryAlternatives.filter(a=>a.safety.safe).sort((a,b)=>a.f.properties.summary.duration-b.f.properties.summary.duration)[0] || retryAlternatives[0];
+        const retryRanked = rankRouteAlternatives(makeAlternatives(retryResponse,eff));
+        const retryAlternatives = retryRanked.alternatives;
+        const retryBest = retryAlternatives[retryRanked.recommendedIndex] || retryAlternatives[0];
         if(!retryBest) throw Error('没有返回可用路线');
         const retryF = retryBest.f;
         if (epoch !== routeEpoch) return;
@@ -1881,6 +1899,7 @@ async function planRoute(auto = false) {
         const retrySteps = (retryF.properties.segments || []).flatMap(s => s.steps || []);
         const retrySafety = validateRouteSafety(retryCoords, retrySteps, vehicle, eff);
         if (retrySafety.safe || retrySafety.blocking.length < safety.blocking.length) {
+          ranked = retryRanked;
           alternatives = retryAlternatives;
           response = retryResponse;
           f = retryF;
@@ -1904,7 +1923,7 @@ async function planRoute(auto = false) {
       return;
     }
     routeAlternatives = alternatives;
-    recommendedRoute = safety.safe ? alternatives.findIndex(a=>a.f===f) : -1;
+    recommendedRoute = ranked.recommendedIndex;
     route = null; // A new plan replaces the previous navigation only after validation.
     selectAlternative(recommendedRoute>=0 ? recommendedRoute : 0);
     if (!auto && !navActive) fitRouteBounds(coords);

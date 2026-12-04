@@ -147,7 +147,7 @@ export async function createSession(browser, base, opts = {}) {
       state.authPresent = Boolean(await req.headerValue('authorization'));
       if (opts.realORS) {
         try {
-          const response = await route.fetch({ timeout: 25000, maxRetries: 0, maxRedirects: 0 });
+          const response = await route.fetch({ timeout: opts.orsTimeout || 25000, maxRetries: 0, maxRedirects: 0 });
           state.routeStatus = response.status();
           if (response.ok()) { const data = await response.json(); state.geometry = Boolean(data.features?.[0]?.geometry?.coordinates?.length > 1); }
           return await route.fulfill({ response });

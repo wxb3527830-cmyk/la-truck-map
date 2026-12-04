@@ -49,7 +49,7 @@ test('summaries distinguish recommended safe route and blocked values',()=>{
   const f=feature([[0,0],[0,1]],3660);
   assert.match(routeCardSummary(f,{safe:true},0,true),/路线 A.*mi.*1 小时 1 分钟.*沿途无已知限行.*推荐路线/);
   const bad=routeCardSummary(f,{safe:false,blocking:[{restriction:{kind:'height',value:3.6576}}]},2,true);
-  assert.match(bad,/不推荐.*经过限高 12'0"/); assert.ok(!bad.includes('推荐路线'));
+  assert.match(bad,/卡车不能走.*经过限高 12'0"/); assert.ok(!bad.includes('推荐路线'));
 });
 test('cache key reuses nearby origin but separates destination and vehicle',()=>{
   const a=[34.05,-118.24], b=[34.06,-118.236],v=vehicleFromForm();
@@ -60,11 +60,12 @@ test('cache key reuses nearby origin but separates destination and vehicle',()=>
   assert.equal(buildRoutePlan(a,b,{...v,length:20},[]).body.options.profile_params.restrictions.length,20);
   assert.notEqual(routeCacheKey(a,b,v),routeCacheKey(a,[34.07,b[1]],v));
 });
-test('acceptance numbering includes 1–10 by default and explicitly',()=>{
-  assert.deepEqual(parseArgs([]).only,[1,2,3,4,5,6,7,8,9,10]);
+test('acceptance numbering includes 1–11 by default and explicitly',()=>{
+  assert.deepEqual(parseArgs([]).only,[1,2,3,4,5,6,7,8,9,10,11]);
   assert.deepEqual(parseArgs(['--only','8,9']).only,[8,9]);
   assert.deepEqual(parseArgs(['--only','10']).only,[10]);
-  assert.throws(()=>parseArgs(['--only','11']));
+  assert.deepEqual(parseArgs(['--only','11']).only,[11]);
+  assert.throws(()=>parseArgs(['--only','12']));
 });
 // Exercise actual request code using mock responses; no browser or credentials.
 const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
@@ -92,7 +93,7 @@ const requestSource=source.slice(source.indexOf('async function requestOrsRoute(
 test('ORS alternatives fallback happens once, preserves truck options, never retries auth/server errors',async()=>{
   for(const status of [400,401,403,404,422,429,500]) {
     const bodies=[];
-    const c=vm.createContext({routeRequests:0,ORS_DIRECTIONS_URL:'https://example.invalid/directions',getKey:()=>'',AbortSignal,
+    const c=vm.createContext({setTimeout,clearTimeout,setRouteStatus(){},routeEpoch:0,routeRequests:0,ORS_DIRECTIONS_URL:'https://example.invalid/directions',getKey:()=>'',AbortSignal,
       fetch:async(_url,opts)=>{bodies.push(JSON.parse(opts.body));return bodies.length===1?{ok:false,status,json:async()=>({error:{message:'alternative routes distance limit exceeded'}})}:{ok:true,json:async()=>({features:[feature([[0,0],[1,1]])]})};}});
     vm.runInContext(requestSource,c);
     const body=buildRoutePlan([34,-118],[35,-117],vehicleFromForm(),[]).body;
@@ -103,7 +104,7 @@ test('ORS alternatives fallback happens once, preserves truck options, never ret
     } else {await assert.rejects(c.requestOrsRoute(body));assert.equal(bodies.length,1);}
   }
   let calls=0;
-  const c=vm.createContext({routeRequests:0,ORS_DIRECTIONS_URL:'https://example.invalid',getKey:()=>'',AbortSignal,fetch:async()=>{calls++;return {ok:false,status:400,json:async()=>({error:{message:'alternative routes limit'}})};}});
+  const c=vm.createContext({setTimeout,clearTimeout,setRouteStatus(){},routeEpoch:0,routeRequests:0,ORS_DIRECTIONS_URL:'https://example.invalid',getKey:()=>'',AbortSignal,fetch:async()=>{calls++;return {ok:false,status:400,json:async()=>({error:{message:'alternative routes limit'}})};}});
   vm.runInContext(requestSource,c);await assert.rejects(c.requestOrsRoute({alternative_routes:{}}));assert.equal(calls,2);
 });
 test('acceptance A/B are safe and C hits mocked 12 foot node (actual safety helper)',()=>{
@@ -131,12 +132,12 @@ test('actual alternative selection updates style, reminders and turns; unsafe re
   const safeBlue=JSON.stringify(lines.find(l=>l.style.color==='#2563eb').coords);
   c.selectAlternative(1);assert.equal(c.selectedRoute,0);assert.ok(c.route);assert.match(c.notice,/当前安全路线继续导航/);
   c.route=null; // Explicitly stop navigation before previewing an unsafe alternative.
-  c.selectAlternative(1);assert.equal(c.selectedRoute,1);assert.equal(c.route,null);assert.equal($('stop-nav').hidden,true);
+  c.selectAlternative(1);assert.equal(c.selectedRoute,-1);assert.equal(c.route,null);assert.equal($('stop-nav').hidden,true);
   assert.notEqual(JSON.stringify(lines.find(l=>l.style.color==='#b91c1c').coords),safeBlue);
   assert.ok(lines.some(l=>l.style.color==='#93c5fd'&&l.style.opacity===0.6));
   assert.equal(c.turns[0].instruction,'C');assert.equal($('route-heights').children[0].textContent,'blocked C');
-  assert.match($('route-options').children[1].textContent,/不推荐.*12'0"/);assert.ok(!$('route-options').children[1].textContent.includes('推荐路线'));
-  assert.equal($('route-options').children[1]['aria-pressed'],'true');assert.equal(c.status.mode,'blocked');
+  assert.match($('route-options').children[1].textContent,/卡车不能走.*12'0"/);assert.ok(!$('route-options').children[1].textContent.includes('推荐路线'));
+  assert.equal($('route-options').children[1]['aria-pressed'],'false');assert.equal(c.status.mode,'blocked');
 });
 
 test('driver and conditional badge wording survives value labels',()=>{

@@ -80,6 +80,6 @@ test('shell is fixed CSS only, with conservative search padding and one guarded 
   assert.doesNotMatch(viewport,/style\.|dataset\.|scrollTo|visualViewport|focusin|translate/);
   assert.match(app,/L\.map\('map', \{[^}]*trackResize: false/);
   const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-  assert.match(sw,/CACHE='la-truck-v1-24'/);assert.match(sw,/'\.\/viewport\.js'/);
+  assert.match(sw,/CACHE='la-truck-v1-25'/);assert.match(sw,/'\.\/viewport\.js'/);
   assert.match(sw,/self\.skipWaiting\(\)/);assert.match(sw,/self\.clients\.claim\(\)/);
 });

@@ -1461,7 +1461,7 @@ test('Phone readability & UI contracts: muted OSM basemap, green rendering, larg
   assert.ok(legendSize >= 12.5, `expected .legend font-size >= 12.5px, got ${legendSize}`);
 
   // Service worker cache bumped & caches truck-ok-roads.json; server.mjs allows it
-  assert.match(sw, /CACHE='la-truck-v1-24'/);
+  assert.match(sw, /CACHE='la-truck-v1-25'/);
   assert.ok(sw.includes('./data/truck-ok-roads.json'));
   assert.ok(srv.includes('/data/truck-ok-roads.json'));
 });

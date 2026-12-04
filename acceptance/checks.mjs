@@ -1,3 +1,4 @@
+import { checkFreeway } from './freeway-check.mjs';
 import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_TRUCK_HEIGHT_M, HEIGHT_MARGIN_M, geocodeQueries } from '../core.js';
@@ -31,8 +32,8 @@ export function checkLabelLayout(result, minLabels = 1) {
   }
 }
 
-export const titles = ['地址定位准确度', '限高判断', '路线不消失', '缩放与红色', '搜索框与规划键', '画面不抖', '内置钥匙免设置', '限行标注', '备选路线', '导航模式'];
-export const budgets = [110000, 35000, 18000, 18000, 45000, 20000, 40000, 45000, 45000, 65000];
+export const titles = ['地址定位准确度', '限高判断', '路线不消失', '缩放与红色', '搜索框与规划键', '画面不抖', '内置钥匙免设置', '限行标注', '备选路线', '导航模式', '高速优先'];
+export const budgets = [110000, 35000, 18000, 18000, 45000, 20000, 40000, 45000, 45000, 65000, 60000];
 export function makeChecks(browser, base, options, track) {
   const session = async opts => {
     ensure(!options.signal?.aborted, '本项检查已超时');
@@ -358,7 +359,7 @@ export function makeChecks(browser, base, options, track) {
       const r=bodies[0].options?.profile_params?.restrictions;
       ensure(r.height>=DEFAULT_TRUCK_HEIGHT_M+HEIGHT_MARGIN_M && Math.abs(r.weight-36.2874)<0.01,'默认车辆高重未传入 ORS');
       for(const i of [0,1]) ensure(/mi/.test(await cards.nth(i).innerText()) && /分钟|小时/.test(await cards.nth(i).innerText()) && /沿途无已知限行/.test(await cards.nth(i).innerText()),'安全卡片缺摘要');
-      ensure(/不推荐.*经过限高 12'0"/.test(await cards.nth(2).innerText()),'危险路线缺原因');
+      ensure(/卡车不能走.*经过限高 12'0"/.test(await cards.nth(2).innerText()),'危险路线缺原因');
       ensure(await cards.nth(0).getAttribute('aria-pressed')==='true','未默认选 A');
       const shape=()=>s.page.locator('.leaflet-plannedRoute-pane svg path[stroke="#2563eb"]').getAttribute('d');
       const before=await shape(); const boxes=[]; let activeShape=before;
@@ -370,7 +371,7 @@ export function makeChecks(browser, base, options, track) {
         await screenshot(s.page, `9-route-${String.fromCharCode(65+i)}-664`);
         boxes.push(await s.page.evaluate(()=>['#search','#map'].map(sel=>{const b=document.querySelector(sel).getBoundingClientRect();return [b.x,b.y,b.width,b.height];})));
         if(i===1) {ensure((await shape())!==before,'选择 B 未换蓝线');ensure((await s.page.locator('#turns').innerText()).includes('Route B'),'转向未刷新 B');ensure(!/12'0"/.test(await s.page.locator('#route-heights').innerText()),'限高提醒未刷新 B');}
-        if(i===2) { ensure(await s.page.locator('#stop-nav').isVisible(),'点危险卡片中断了安全导航'); ensure((await shape())===activeShape,'点危险卡片替换了当前安全路线'); ensure(/不推荐/.test(await cards.nth(i).innerText())&&!/推荐路线/.test(await cards.nth(i).innerText()) && await cards.nth(i).evaluate(e=>getComputedStyle(e).color==='rgb(220, 38, 38)'),'C 被推荐或未标红'); }
+        if(i===2) { ensure(await s.page.locator('#stop-nav').isVisible(),'点危险卡片中断了安全导航'); ensure((await shape())===activeShape,'点危险卡片替换了当前安全路线'); ensure(/卡车不能走/.test(await cards.nth(i).innerText())&&!/推荐路线/.test(await cards.nth(i).innerText()) && await cards.nth(i).evaluate(e=>getComputedStyle(e).color==='rgb(220, 38, 38)'),'C 被推荐或未标红'); }
       }
       ensure(await s.page.locator('.leaflet-plannedRoute-pane svg path[stroke="#93c5fd"]').count()===2,'其它路线未淡显');
       for(let i=0;i<2;i++)for(let j=0;j<4;j++)ensure(Math.max(...boxes.map(b=>b[i][j]))-Math.min(...boxes.map(b=>b[i][j]))<=1,'切换路线抖动');
@@ -401,9 +402,12 @@ export function makeChecks(browser, base, options, track) {
       ensure(await unsafeCards.count()===2,'全危险路线缺卡片');
       for(let i=0;i<await unsafeCards.count();i++) {
         await unsafeCards.nth(i).tap();
-        ensure(await unsafeCards.nth(i).evaluate(e=>e.classList.contains('unsafe')&&getComputedStyle(e).color==='rgb(220, 38, 38)'&&/不推荐.*12'0"/.test(e.textContent)),'全危险卡片未标红或缺原因');
+        ensure(await unsafeCards.nth(i).evaluate(e=>e.classList.contains('unsafe')&&getComputedStyle(e).color==='rgb(220, 38, 38)'&&/卡车不能走.*12'0"/.test(e.textContent)),'全危险卡片未标红或缺原因');
         ensure(await u.page.locator('#stop-nav').isHidden(),'危险路线启动导航');
       }
+      ensure(await u.page.locator('#route-options button[aria-pressed="true"]').count()===0,'全危险路线仍被默认选中');
+      ensure(await u.page.locator('#start-nav').isHidden(),'全危险路线出现开始导航');
+      ensure((await u.page.locator('#route-status-text').innerText()).includes('所有备选路线都经过卡车不能走的限行，没有可推荐路线'),'全危险路线状态不明确');
       ensure(unsafeRequests<=2,'全危险规划超出两次请求'); const count=unsafeRequests;
       await u.page.locator('#route-btn').tap();
       await u.page.waitForFunction(()=>!document.querySelector('#route-status').classList.contains('route-loading'));
@@ -573,5 +577,6 @@ export function makeChecks(browser, base, options, track) {
       ensure(await s.page.locator('.leaflet-plannedRoute-pane svg path[stroke="#2563eb"]').count()>0, '退出后路线未保留');
       return '10 次 GPS 下方居中跟随；转向/ETA、灰蓝分段、暂停恢复、单次重算和稳定布局通过';
     },
+    report => checkFreeway(session,options,report),
   ];
 }

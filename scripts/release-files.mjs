@@ -14,7 +14,7 @@ const fixed = ['index.html', 'app.js', 'core.js', 'storage.js', 'viewport.js', '
   'package.json', 'package-lock.json', 'ACCEPTANCE.md', '.gitignore',
   'scripts/release.sh', 'scripts/install-hooks.sh', 'scripts/release-files.mjs'];
 const allowed = name => fixed.includes(name) || (withConfig && name === 'config.js') ||
-  /^acceptance\/(?:[a-z][a-z-]*\.(?:mjs|json)|fixtures\/geocode\/[0-9]+\.json)$/.test(name) ||
+  /^acceptance\/(?:[a-z][a-z-]*\.(?:mjs|json)|fixtures\/geocode\/[0-9]+\.json|fixtures\/routes\/L[1-6]\.json)$/.test(name) ||
   /^tests\/[a-z][a-z0-9.-]*\.mjs$/.test(name) ||
   /^scripts\/[a-z][a-z0-9-]*\.py$/.test(name) ||
   /^\.github\/workflows\/acceptance\.yml$/.test(name) ||

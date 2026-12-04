@@ -9,6 +9,7 @@
     "test:browser": "node tests/browser.mjs",
     "acceptance": "node acceptance/run.mjs",
     "acceptance:live": "node acceptance/run.mjs --target live --live-geocode",
+    "acceptance:record-routes": "node acceptance/record-routes.mjs",
     "acceptance:record": "node acceptance/record-fixtures.mjs",
     "release": "bash scripts/release.sh"
   },

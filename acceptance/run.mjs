@@ -5,7 +5,7 @@ import { ROOT, CheckError, Skip, ensure, reasonOf, baseServer, launchBrowser, sc
 import { titles, budgets, makeChecks } from './checks.mjs';
 
 export function parseArgs(args) {
-  const o = { target: 'local', liveGeocode: false, strict: false, only: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], json: 'test-results/acceptance-report.json' };
+  const o = { target: 'local', liveGeocode: false, strict: false, only: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], json: 'test-results/acceptance-report.json' };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--help' || a === '-h') { o.help = true; continue; }
@@ -17,7 +17,7 @@ export function parseArgs(args) {
     if (a === '--url') o.url = v;
     if (a === '--json') o.json = v;
     if (a === '--only') {
-      ensure(/^(?:10|[1-9])(?:,(?:10|[1-9]))*$/.test(v), '--only 只接受 1 到 10 的逗号列表');
+      ensure(/^(?:1[01]|[1-9])(?:,(?:1[01]|[1-9]))*$/.test(v), '--only 只接受 1 到 11 的逗号列表');
       o.only = [...new Set(v.split(',').map(Number))];
     }
   }
@@ -37,7 +37,7 @@ export async function main(args = process.argv.slice(2)) {
   let options;
   try { options = parseArgs(args); } catch (e) { console.error(`❌ ${reasonOf(e)}`); return 1; }
   if (options.help) {
-    console.log('合格清单：node acceptance/run.mjs [--target local|live] [--url <地址>] [--live-geocode] [--strict] [--only <1,2>] [--json <路径>]\n--strict：所选项目不允许跳过；线上地址不允许跳过。默认本地离线；线上真实地址服务需加 --live-geocode；第 7 项线上始终使用真实路线服务。');
+    console.log('合格清单：node acceptance/run.mjs [--target local|live] [--url <地址>] [--live-geocode] [--strict] [--only <1,2>] [--json <路径>]\n--strict：所选项目不允许跳过；线上地址不允许跳过。默认本地离线；线上真实地址服务需加 --live-geocode；第 7 项及第 11 项的线上部分使用真实路线服务。');
     return 0;
   }
   const report = { version: 1, target: options.target, liveGeocode: options.liveGeocode, strict: options.strict, startedAt: new Date().toISOString(), checks: [] };
@@ -46,7 +46,7 @@ export async function main(args = process.argv.slice(2)) {
     try { server = await baseServer(options); browser = await launchBrowser(); }
     catch (e) { startupError = reasonOf(e); }
     console.log('合格清单｜编号｜检查｜结果');
-    for (let n = 1; n <= 10; n++) {
+    for (let n = 1; n <= 11; n++) {
       const row = { id: n, title: titles[n - 1], status: 'skip', reason: '未在 --only 中选择', addresses: [], redPixels: [] };
       if (options.only.includes(n)) {
         const started = Date.now(), contexts = new Set(), controller = new AbortController();
@@ -56,7 +56,7 @@ export async function main(args = process.argv.slice(2)) {
           const checks = makeChecks(browser, server.url, { ...options, signal: controller.signal }, c => contexts.add(c));
           row.reason = await Promise.race([
             checks[n - 1](row),
-            new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new CheckError('本项检查超时，已继续其余项目')); }, n === 1 && options.liveGeocode ? 480000 : n === 7 && options.target === 'live' ? 100000 : budgets[n - 1]); }),
+            new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new CheckError('本项检查超时，已继续其余项目')); }, n === 1 && options.liveGeocode ? 480000 : n === 11 && options.target === 'live' ? 330000 : n === 7 && options.target === 'live' ? 100000 : budgets[n - 1]); }),
           ]);
           ensure(!options.strict || !row.addresses.some(a => a.status === 'skip'), '严格模式：地址存在跳过，验收未完成');
           row.status = 'pass';

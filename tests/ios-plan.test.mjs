@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { dedupeRouteAlternatives, routeCardSummary, routeCacheKey, createRouteCredentialIdentity } from '../core.js';
+import { rankRouteAlternatives, routeRoadShares, dedupeRouteAlternatives, routeCardSummary, routeCacheKey, createRouteCredentialIdentity } from '../core.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -105,7 +105,7 @@ function routingHarness() {
   const h=harness(),c=h.context,calls=[],fits=[];
   Object.assign(c,{
     routeRequests:0,restrictionsReady:true,getKey:()=>true,allRestrictions:()=>[],
-    dedupeRouteAlternatives,routeCardSummary,routeCacheKey,routeCredentialIdentity:createRouteCredentialIdentity(),ROUTE_PANE:'plannedRoutePane',
+    rankRouteAlternatives,routeRoadShares,dedupeRouteAlternatives,routeCardSummary,routeCacheKey,routeCredentialIdentity:createRouteCredentialIdentity(),ROUTE_PANE:'plannedRoutePane',
     routeCache:new Map(),routeAlternatives:[],selectedRoute:-1,recommendedRoute:-1,
     document:{createElement(){return {setAttribute(k,v){this[k]=v;}};}},
     buildRoutePlan,validateRouteSafety,routeHeightReminders,plannedRouteStyles,routeDisplayCoords,routeRenderer:{},
@@ -256,8 +256,11 @@ test('all unsafe alternatives remain inspectable, cache rejection and cap focuse
   const first=c.planRoute();h.release(0);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(h.calls.length,2);h.release(1);await first;
-  assert.equal(c.route,null);assert.equal(c.recommendedRoute,-1);
-  assert.match(h.$('route-options').children[0].textContent,/不推荐/);
+  assert.equal(c.route,null);assert.equal(c.recommendedRoute,-1);assert.equal(c.selectedRoute,-1);
+  assert.equal(h.$('start-nav').hidden,true);
+  assert.match(c.status.text,/所有备选路线都经过卡车不能走的限行，没有可推荐路线/);
+  assert.equal(h.$('route-options').children[0]['aria-pressed'],'false');
+  assert.match(h.$('route-options').children[0].textContent,/卡车不能走/);
   assert.equal(h.$('stop-nav').hidden,true);
   await c.planRoute();assert.equal(h.calls.length,2,'cached unsafe plan must not retry');
 });
