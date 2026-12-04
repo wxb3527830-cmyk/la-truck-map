@@ -3,6 +3,34 @@ import path from 'node:path';
 import { DEFAULT_TRUCK_HEIGHT_M, HEIGHT_MARGIN_M, geocodeQueries } from '../core.js';
 import { ROOT, GPS, CheckError, Skip, ensure, reasonOf, readJSON, haversine, createSession, search, choose, navigation, view, screenshot, nominatimQueue, censusScript, parseCensusScript } from './common.mjs';
 
+// Executed in the page; keep this independent of module scope.
+function readLabelLayout() {
+  const m=document.querySelector('#map').getBoundingClientRect();
+  const labels=[...document.querySelectorAll('.restriction-label')].map(e=>({text:e.textContent,featureId:e.dataset.featureId,streetName:e.dataset.streetName,streetRef:e.dataset.streetRef,isHeightPill:e.classList.contains('h-pill'),b:e.getBoundingClientRect().toJSON()}));
+  const excluded=[...document.querySelectorAll('.search-dock, #search-results, .map-top, #data-status, .leaflet-control-zoom, #tab-route, .map-actions, #map-disclaimer, #inapp-hint, #alert')]
+    .map(e=>e.getBoundingClientRect()).filter(b=>b.width>0 && b.height>0).map(b=>b.toJSON());
+  return {labels,excluded,m:m.toJSON(),layers:Object.values(window.__truckMap._layers).filter(l=>['#dc2626','#d97706'].includes(l.options?.color)).length};
+}
+export function checkLabelLayout(result, minLabels = 1) {
+  ensure(result.labels.length<=30,'标签超过 30 张上限');
+  ensure(result.labels.length>=minLabels,'中心缺少限行标签');
+  ensure(result.excluded.length>0,'浮动 UI 排除矩形列表为空');
+  ensure(result.excluded.every(b=>b.width>0 && b.height>0),'浮动 UI 排除矩形宽高必须大于 0');
+  const intersects=(a,b)=>a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top;
+  for (const [i,l] of result.labels.entries()) {
+    ensure(/^(限[高长宽] \d+'\d{1,2}"|(?:限重|轴重) \d+(\.\d)? t \/ [\d,]+ lbs|禁止卡车|条件禁行)$/.test(l.text),'标签文字格式错误');
+    ensure(l.b.left>=result.m.left && l.b.right<=result.m.right && l.b.top>=result.m.top && l.b.bottom<=result.m.bottom,'标签越出地图');
+    ensure(!result.excluded.some(b=>intersects(l.b,b)),'标签遮挡浮动 UI');
+    for(const other of result.labels.slice(i+1)) {
+      ensure(!intersects(l.b,other.b),'标签重叠');
+      ensure(!l.featureId || l.featureId!==other.featureId,'同一 OSM 要素重复标签');
+      const sameStreet = !l.isHeightPill && !other.isHeightPill && /^way\//.test(l.featureId || '') && /^way\//.test(other.featureId || '') &&
+        ['streetName','streetRef'].some(key=>typeof l[key]==='string' && l[key].trim() && l[key].trim()===other[key]?.trim());
+      ensure(l.text!==other.text || !sameStreet || Math.hypot((l.b.left+l.b.right-other.b.left-other.b.right)/2,(l.b.top+l.b.bottom-other.b.top-other.b.bottom)/2)>=160,'同街道相同文字标签间距不足 160 px');
+    }
+  }
+}
+
 export const titles = ['地址定位准确度', '限高判断', '路线不消失', '缩放与红色', '搜索框与规划键', '画面不抖', '内置钥匙免设置', '限行标注', '备选路线'];
 export const budgets = [110000, 35000, 18000, 18000, 45000, 20000, 40000, 45000, 45000];
 export function makeChecks(browser, base, options, track) {
@@ -265,18 +293,10 @@ export function makeChecks(browser, base, options, track) {
       const s = await session({ realSnapshot: true, gps: { ...GPS, latitude:center[0], longitude:center[1] } }); await s.ready();
       for (const z of [14,15,16,17]) {
         await view(s.page,z,center);
-        const result = await s.page.evaluate(() => {
-          const m=document.querySelector('#map').getBoundingClientRect();
-          const labels=[...document.querySelectorAll('.restriction-label')].map(e=>({text:e.textContent,b:e.getBoundingClientRect().toJSON()}));
-          return {labels,m:m.toJSON(),layers:Object.values(window.__truckMap._layers).filter(l=>['#dc2626','#d97706'].includes(l.options?.color)).length};
-        });
+        const result = await s.page.evaluate(readLabelLayout);
         ensure(z===14 ? !result.labels.length && !result.layers : result.labels.length>0 && result.labels.length<=30, `z${z} 标签/图层数量不正确`);
         await screenshot(s.page, `8-labels-z${z}`);
-        for (const [i,l] of result.labels.entries()) {
-          ensure(/^(限[高长宽] \d+'\d{1,2}"|(?:限重|轴重) [\d.]+ t \/ [\d,]+ lbs|禁止卡车|条件禁行)$/.test(l.text),'标签文字格式错误');
-          ensure(l.b.left>=result.m.left && l.b.right<=result.m.right && l.b.top>=result.m.top && l.b.bottom<=result.m.bottom,'标签越出地图');
-          for(const other of result.labels.slice(i+1)) ensure(Math.min(l.b.right,other.b.right)<=Math.max(l.b.left,other.b.left)||Math.min(l.b.bottom,other.b.bottom)<=Math.max(l.b.top,other.b.top),'标签重叠');
-        }
+        checkLabelLayout(result,z===14 ? 0 : 1);
       }
       await s.context.close();
       // Original centre is ban-heavy. Host measured 40 maxheight/maxweight
@@ -286,8 +306,9 @@ export function makeChecks(browser, base, options, track) {
       await values.ready();
       for (const z of [15,16,17]) {
         await view(values.page,z,valueCenter);
-        const labels = await values.page.locator('.restriction-label').allTextContents();
-        ensure(labels.some(text=>/限高|限重/.test(text)),`z${z} 缺少限高或限重数值标签（第二真实快照中心）`);
+        const layout = await values.page.evaluate(readLabelLayout);
+        checkLabelLayout(layout);
+        ensure(layout.labels.some(l=>/限高|限重/.test(l.text)),`z${z} 缺少限高或限重数值标签（第二真实快照中心）`);
         await screenshot(values.page, `8-value-labels-z${z}`);
       }
       await values.context.close();

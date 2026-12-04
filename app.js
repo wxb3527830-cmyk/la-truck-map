@@ -336,11 +336,31 @@ function getBadgeDescriptor(entry) {
   const color = can ? '#15803d' : blocked ? '#dc2626' : '#d97706';
   const latlng = featureMidpoint(entry.feature.displayCoords || entry.feature.coords);
   const cls = r?.kind === 'height' ? ` h-pill ${heightPresentation(r,vehicle).className}` : '';
-  return {latlng,text,height:26,entry,html:`<div class="restriction-label${cls}" data-color="${color}" style="color:${color};border-color:${color}">${esc(text)}</div>`};
+  const streetName = entry.feature.tags?.name || '';
+  const streetRef = entry.feature.tags?.ref || '';
+  const isHeightPill = r?.kind === 'height';
+  return {latlng,text,streetName,streetRef,isHeightPill,featureId:entry.feature.osmRef ?? entry.feature.id,height:26,entry,html:`<div class="restriction-label${cls}" data-color="${color}" data-feature-id="${esc(entry.feature.osmRef ?? entry.feature.id)}" data-street-name="${esc(streetName)}" data-street-ref="${esc(streetRef)}" style="color:${color};border-color:${color}">${esc(text)}</div>`};
 }
 const labelMeasure = document.createElement('canvas');
 const labelWidths = new Map();
+// Floating panels can grow after route results, status or button changes.
+let labelLayoutFrame = 0;
+const labelLayoutObserver = new ResizeObserver(() => {
+  cancelAnimationFrame(labelLayoutFrame);
+  labelLayoutFrame = requestAnimationFrame(() => renderLabels());
+});
+for (const el of document.querySelectorAll('.search-dock, #search-results, .map-top, #data-status, .leaflet-control-zoom, #tab-route, .map-actions, #map-disclaimer, #inapp-hint, #alert')) labelLayoutObserver.observe(el);
+
+function labelExclusionRects() {
+  const mapRect = $('map').getBoundingClientRect();
+  return [...document.querySelectorAll('.search-dock, #search-results, .map-top, #data-status, .leaflet-control-zoom, #tab-route, .map-actions, #map-disclaimer, #inapp-hint, #alert')]
+    .map(el => el.getBoundingClientRect())
+    .filter(b => b.width > 0 && b.height > 0)
+    .map(b => ({left:b.left-mapRect.left,right:b.right-mapRect.left,top:b.top-mapRect.top,bottom:b.bottom-mapRect.top}));
+}
 function renderLabels() {
+  // Read every UI rectangle once before clearing or adding any label DOM.
+  const excluded = labelExclusionRects();
   labelLayer.clearLayers();
   const view = overlayView();
   const center = followState.following && current ? L.latLng(current.coords) : map.getCenter();
@@ -359,7 +379,7 @@ function renderLabels() {
       return {...c,width:cached.width,x:pt.x,y:pt.y};
     });
   const size=map.getSize();
-  for(const c of placeRestrictionLabels(candidates,size.x,size.y)) {
+  for(const c of placeRestrictionLabels(candidates,size.x,size.y,30,excluded)) {
     const marker = L.marker(c.latlng,{pane:'restrictionLabelPane',icon:L.divIcon({className:'map-badge',html:c.html,iconSize:[c.width,c.height],iconAnchor:[c.width/2,c.height/2]})})
       .on('click', ev => {
         if (ev?.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);

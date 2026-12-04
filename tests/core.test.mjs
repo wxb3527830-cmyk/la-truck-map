@@ -118,7 +118,7 @@ test('US-only clearance and weight formatting: feet/inches only (no meters), dua
   assert.equal(formatWeightLbs(5), '11,023 lbs');
   assert.equal(formatWeightShort(5), '11,023 lbs');
   const wLbl = label({ kind: 'weight', raw: '5 t', value: 5 });
-  assert.equal(wLbl, '限重 5 t / 11,023 lbs');
+  assert.equal(wLbl, '限重 5 t / 11,000 lbs');
   assert.ok(!/短吨|公吨/i.test(wLbl));
 
   // Distances use ft / mi, never meters
@@ -1461,7 +1461,7 @@ test('Phone readability & UI contracts: muted OSM basemap, green rendering, larg
   assert.ok(legendSize >= 12.5, `expected .legend font-size >= 12.5px, got ${legendSize}`);
 
   // Service worker cache bumped & caches truck-ok-roads.json; server.mjs allows it
-  assert.match(sw, /CACHE='la-truck-v1-22'/);
+  assert.match(sw, /CACHE='la-truck-v1-23'/);
   assert.ok(sw.includes('./data/truck-ok-roads.json'));
   assert.ok(srv.includes('/data/truck-ok-roads.json'));
 });

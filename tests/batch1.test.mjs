@@ -15,8 +15,8 @@ test('value labels convert metric tonnes, source lbs and US short tons consisten
   assert.equal(restrictionValueText({kind:'height',value:parseLimit('12 ft','height')}),`限高 12'0"`);
   assert.equal(restrictionValueText({kind:'ban'}),'禁止卡车');
   assert.equal(restrictionValueText({kind:'weight',value:null}),null);
-  assert.equal(formatWeightDual(10),'10 t / 22,046 lbs');
-  assert.equal(formatWeightDual(parseLimit('10 short ton','weight')),'9.071847 t / 20,000 lbs');
+  assert.equal(formatWeightDual(10),'10 t / 22,000 lbs');
+  assert.equal(formatWeightDual(parseLimit('10 short ton','weight')),'9 t / 20,000 lbs');
 });
 test('default 80000 lbs routes and blocks 10t, while 15000 lbs passes without changing persisted input',()=>{
   const raw={height:`13'6"`}; const v=vehicleFromForm(raw);
@@ -150,8 +150,9 @@ test('driver and conditional badge wording survives value labels',()=>{
 test('label rendering calculates each distance once and reuses widths across rebuilt entries',()=>{
   let distances=0,measures=0;
   const entries=()=>Array.from({length:100},(_,id)=>({feature:{id,coords:[[34,id]]},effectiveRestrictions:[{kind:'ban'}]}));
-  const c=vm.createContext({vehicle:{},relevant:()=>true,restrictionValueText:()=> '禁止卡车',featureMidpoint:coords=>coords[0],esc:x=>x,
-    document:{createElement:()=>({getContext:()=>({measureText:()=>{measures++;return {width:50};}})})},
+  const c=vm.createContext({ResizeObserver:class {observe(){}},vehicle:{},relevant:()=>true,restrictionValueText:()=> '禁止卡车',featureMidpoint:coords=>coords[0],esc:x=>x,
+    document:{getElementById:()=>({getBoundingClientRect:()=>({left:0,top:0})}),querySelectorAll:()=>[],createElement:()=>({getContext:()=>({measureText:()=>{measures++;return {width:50};}})})},
+    $:()=>({getBoundingClientRect:()=>({left:0,top:0})}),
     labelLayer:{clearLayers(){}},overlayView:()=>({}),followState:{following:false},current:null,
     visibleOsmEntries:entries(),map:{getCenter:()=>[34,0],distance:(_p,center)=>{distances++;return center[1];},latLngToContainerPoint:()=>({x:50,y:50}),getSize:()=>({x:390,y:664})},
     restrictionOverlayParts:()=>[[]],placeRestrictionLabels:()=>[]});

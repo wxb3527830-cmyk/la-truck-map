@@ -2522,9 +2522,13 @@ export function restrictionOverlayStyle(restrictions = [], vehicle = {}, overrid
 }
 
 
-// Metric tonnes are canonical; source pounds are retained for exact display.
+// Metric tonnes are canonical; floor both units so displays never raise a limit.
 export function formatWeightDual(tonnes, raw = '') {
-  return `${Number(tonnes.toFixed(6))} t / ${formatWeightLbs(tonnes, raw)}`;
+  const scale = tonnes >= 10 ? 1 : 10;
+  const tonnesText = Math.floor(tonnes * scale) / scale;
+  const sourceLbs = String(raw).trim().match(/^(\d+(?:\.\d+)?)\s*(?:lbs?|pounds?)$/i);
+  const lbs = sourceLbs ? Math.floor(Number(sourceLbs[1])) : Math.floor(tonnes * 2204.62262185 / 100) * 100;
+  return `${tonnesText} t / ${lbs.toLocaleString('en-US', {maximumFractionDigits: 20})} lbs`;
 }
 export function restrictionValueText(r) {
   if (r.kind === 'ban') return '禁止卡车';
@@ -2532,13 +2536,24 @@ export function restrictionValueText(r) {
   const name = {height:'限高',length:'限长',width:'限宽',weight:'限重',axle:'轴重'}[r.kind];
   return name ? `${name} ${['weight','axle'].includes(r.kind) ? formatWeightDual(r.value,r.raw) : formatHeightBadge(r.value,r.raw).imperial}` : null;
 }
-// Candidates arrive nearest-first; boxes include a small gutter and must fit entirely.
-export function placeRestrictionLabels(candidates, width, height, limit = 30) {
-  const placed = [];
-  for (const c of candidates) {
+// Only named ways share the text-distance rule; points and height pills stay distinct.
+function sameStreetLabel(a, b) {
+  const isWay = c => /^way\//.test(String(c.featureId ?? '')) && !c.isHeightPill;
+  return isWay(a) && isWay(b) && ['streetName','streetRef'].some(key =>
+    typeof a[key] === 'string' && a[key].trim() && a[key].trim() === b[key]?.trim());
+}
+// Nearest candidates win; boxes include a gutter and must avoid floating UI.
+export function placeRestrictionLabels(candidates, width, height, limit = 30, excluded = []) {
+  const placed = [], ways = new Set();
+  const intersects = (a,b) => a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top;
+  for (const c of [...candidates].sort((a,b) => (a.distance ?? 0)-(b.distance ?? 0))) {
+    const way = c.featureId ?? c.entry?.feature?.osmRef ?? c.entry?.feature?.id ?? c.id;
+    if (way != null && ways.has(way)) continue;
     const b = {left:c.x-c.width/2-2,right:c.x+c.width/2+2,top:c.y-c.height/2-2,bottom:c.y+c.height/2+2};
     if(b.left<0 || b.top<0 || b.right>width || b.bottom>height) continue;
-    if(placed.some(p => b.left<p.box.right && b.right>p.box.left && b.top<p.box.bottom && b.bottom>p.box.top)) continue;
+    if(excluded.some(rect => intersects(b,rect))) continue;
+    if(placed.some(p => intersects(b,p.box) || (c.text != null && c.text === p.text && sameStreetLabel(c,p) && Math.hypot(c.x-p.x,c.y-p.y)<160))) continue;
+    if(way != null) ways.add(way);
     placed.push({...c,box:b});
     if(placed.length>=Math.min(30,limit)) break;
   }
